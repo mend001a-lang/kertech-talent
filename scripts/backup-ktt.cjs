@@ -131,6 +131,7 @@ const chiffrement = spawnSync("gpg", [
     "--batch",
     "--no-tty",
     "--recipient", empreinteGPG,
+    "--trusted-key", "065A5AC1014A44AE",
     "--output", destinationChiffree,
     "--encrypt", destination
 ], {
