@@ -58,8 +58,12 @@ app.use(express.json());
 app.use(session({
     name: "kertech.sid",
    store: new SQLiteStore({
-    db: "kertech-sessions.db",
-    dir: process.env.SESSION_DB_DIR || "./"
+    db: new sqlite3.Database(
+        require("node:path").join(
+            process.env.SESSION_DB_DIR || "./",
+            "kertech-sessions.db"
+        )
+    )
 }),
     secret: process.env.SESSION_SECRET,
     resave: false,
