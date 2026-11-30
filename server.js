@@ -7,7 +7,7 @@ const initialiserDatabase = require("./initialiser-db");
 const bcrypt = require("bcrypt");
 const { rateLimit } = require("express-rate-limit");
 const session = require("express-session");
-const SQLiteStore = require("connect-sqlite3")(session);
+const SQLiteStore = require("./sqlite-session-store");
 
 const app = express();
 
@@ -55,16 +55,18 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
+const dbSessions = new sqlite3.Database(
+    require("node:path").join(
+        process.env.SESSION_DB_DIR || "./",
+        "kertech-sessions.db"
+    )
+);
+
+const storeSessions = new SQLiteStore(dbSessions);
+
 app.use(session({
     name: "kertech.sid",
-   store: new SQLiteStore({
-    db: new sqlite3.Database(
-        require("node:path").join(
-            process.env.SESSION_DB_DIR || "./",
-            "kertech-sessions.db"
-        )
-    )
-}),
+   store: storeSessions,
     secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
@@ -1795,7 +1797,34 @@ app.get("/client/statistiques", (req, res) => {
 
 // Initialiser les tables avant de démarrer le serveur
 initialiserDatabase(db)
+    .then(() => new Promise((resolve, reject) => {
+        storeSessions.initialiser((err) => {
+            if (err) return reject(err);
+            resolve();
+        });
+    }))
     .then(() => {
+        console.log("Table des sessions prête !");
+
+     const nettoyerSessions = () => {
+    storeSessions.nettoyerSessionsExpirees((err) => {
+        if (err) {
+            console.error("Erreur de nettoyage des sessions :", err.message);
+        } else {
+            console.log("Nettoyage des sessions terminé !");
+        }
+    });
+};
+
+nettoyerSessions();
+
+const intervalleNettoyage = setInterval(
+    nettoyerSessions,
+    60 * 60 * 1000
+);
+
+intervalleNettoyage.unref();
+
         app.listen(PORT, () => {
             console.log(
                 `Serveur KërTech Talent démarré sur le port ${PORT}`
@@ -1803,10 +1832,6 @@ initialiserDatabase(db)
         });
     })
     .catch((err) => {
-        console.error(
-            "Erreur lors de l'initialisation SQLite :",
-            err.message
-        );
-
+        console.error("Erreur d'initialisation SQLite :", err.message);
         process.exit(1);
     });

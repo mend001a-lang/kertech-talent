@@ -21,7 +21,6 @@
   "homepage": "https://github.com/mend001a-lang/kertech-talent#readme",
   "dependencies": {
     "bcrypt": "^6.0.0",
-    "connect-sqlite3": "^0.9.18",
     "cors": "^2.8.6",
     "dotenv": "^18.0.8",
     "express": "^5.2.1",
@@ -31,5 +30,8 @@
   },
   "allowScripts": {
     "sqlite3@6.0.1": true
+  },
+  "devDependencies": {
+    "node-gyp": "12.4.0"
   }
 }
