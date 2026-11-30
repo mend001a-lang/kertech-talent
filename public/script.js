@@ -792,15 +792,22 @@ if (candidature.statut === "En attente") {
                 );
             }
 
-            candidature.statut = resultat.statut;
-            statut.textContent = "Statut : " + resultat.statut;
+           candidature.statut = resultat.statut;
+afficherStatut();
 
-            boutonAccepter.remove();
+boutonAccepter.remove();
+boutonRefuser.remove();
 
+// Actualiser les candidatures reçues
+await chargerCandidaturesClient();
 
-            boutonRefuser.remove();
+// Actualiser les statistiques du client
+await chargerStatistiquesClient();
 
-            alert("Statut de la candidature mis à jour !");
+// Actualiser les cartes publiques
+await chargerProjets();
+
+alert("Statut de la candidature mis à jour !");
 
         } catch (erreur) {
             console.error("Erreur candidature :", erreur);
@@ -946,6 +953,8 @@ if (projet.debut_mission === "À une date précise" && projet.date_precise) {
 
     const nouveauStatut =
         document.createElement("p");
+
+        console.log("Statut reçu par la carte :", projet.id, projet.statut);
 
     nouveauStatut.textContent =
     "Statut : " + (projet.statut || "Ouvert");
@@ -1248,6 +1257,8 @@ projet.statut = resultat.statut_projet;
 
 // Actualiser le texte affiché
 nouveauStatut.textContent = "Statut : " + projet.statut;
+console.log("Statut après acceptation :", projet.id, nouveauStatut.textContent);
+console.log("Élément présent dans la page :", nouveauStatut.isConnected);
 
 // Actualiser le statut associé au bouton
 boutonStatut.dataset.statut = projet.statut;
@@ -2083,45 +2094,59 @@ if (bouton.classList.contains("changer-statut")) {
 // CHARGEMENT DES PROJETS
 // =========================
 
-
-
 // =========================
 // CHARGEMENT DES PROJETS
 // =========================
 
-fetch("/projets")
-    .then((response) => {
-        if (!response.ok) {
+async function chargerProjets() {
+
+    try {
+
+        const reponse = await fetch("/projets");
+
+        if (!reponse.ok) {
             throw new Error("Impossible de charger les projets.");
         }
 
-        return response.json();
-    })
-  
-.then((projets) => {
+        const projets = await reponse.json();
 
-    projets.forEach((projet) => {
+        // Vider les anciennes cartes pour éviter les doublons
+        projetsGrid.replaceChildren();
 
-        projet.candidatures =
-            Number(projet.candidatures) || 0;
+        projets.forEach((projet) => {
 
-        projet.budget =
-            projet.budget ?? "Non renseigné";
+            projet.candidatures =
+                Number(projet.candidatures) || 0;
 
-        creerCarteProjet(projet);
+            projet.budget =
+                projet.budget ?? "Non renseigné";
 
-    });
+            creerCarteProjet(projet);
 
-    // Actualiser les boutons après création des cartes
-    actualiserBoutonsSuppression();
+        });
 
-    filtrerProjets();
+        // Actualiser les boutons
+        actualiserBoutonsSuppression();
 
-})
+        // Appliquer les filtres
+        filtrerProjets();
 
-    .catch((erreur) => {
-        console.error("Erreur de chargement des projets :", erreur.message);
-    });
+    } catch (erreur) {
+
+        console.error(
+            "Erreur de chargement des projets :",
+            erreur.message
+        );
+
+    }
+}
+
+// Charger les projets au démarrage de la page
+chargerProjets();
+
+    
+
+    
     // =========================
 // INSCRIPTION KËRTECH TALENT
 // =========================
