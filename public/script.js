@@ -996,7 +996,7 @@ const boutonStatut =
     document.createElement("button");
 
 boutonStatut.textContent =
-    "Changer le statut";
+    "Terminer la mission";
 
 boutonStatut.classList.add(
     "changer-statut"
@@ -1365,6 +1365,9 @@ boutonStatut.dataset.statut = projet.statut;
 
 // Masquer le bouton par défaut
 boutonStatut.hidden = true;
+
+// Ajouter le bouton à la carte du projet
+nouvelleCarte.appendChild(boutonStatut);
 
 boutonStatut.addEventListener("click", async function() {
 
