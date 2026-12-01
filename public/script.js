@@ -11,8 +11,9 @@ const message = document.querySelector("#message");
 const messageErreur = document.querySelector("#messageErreur");
 let utilisateurConnecte = null;
 let versionSession = 0;
-
-
+// Candidatures du freelance connecté
+let candidaturesFreelance = [];
+let candidaturesFreelanceChargees = false;
 // Formulaire de projet
 const publierProjet = document.querySelector("#publierProjet");
 const titreProjet = document.querySelector("#titreProjet");
@@ -324,97 +325,101 @@ messageCandidature.addEventListener(
 // ENVOYER UNE CANDIDATURE À SQLITE
 // =====================================
 
+
 envoyerCandidature.addEventListener("click", async function(event) {
+
     event.preventDefault();
+
+    // Vérifier les droits de candidature
+    if (
+        utilisateurConnecte?.role !== "freelance" ||
+        !candidaturesFreelanceChargees ||
+        bouton.disabled ||
+        envoyerCandidature.disabled ||
+        formulaireCandidature.hidden
+    ) {
+        return;
+    }
+
+    // Mémoriser la session actuelle
+    const versionAuDepart = versionSession;
+    const freelanceIdAuDepart = utilisateurConnecte.id;
+
+    function sessionValide() {
+        return (
+            versionSession === versionAuDepart &&
+            utilisateurConnecte?.role === "freelance" &&
+            Number(utilisateurConnecte.id) ===
+                Number(freelanceIdAuDepart)
+        );
+    }
 
     const messageUtilisateur = messageCandidature.value.trim();
 
-    // 1. Vérifier le message
+    // Vérifier le message
     if (messageUtilisateur === "") {
         messageSuccesCandidature.textContent =
             "Veuillez écrire un message de candidature.";
         return;
     }
 
-    // 2. Vérifier l'identifiant du projet
+    // Vérifier le projet
     if (!projet.id) {
         messageSuccesCandidature.textContent =
             "Impossible d'identifier ce projet.";
         return;
     }
 
-    // 3. Préparer la candidature
     const candidatureAPI = {
         projet_id: Number(projet.id),
         message: messageUtilisateur
     };
 
-    // 4. Envoyer au serveur
     try {
+
         envoyerCandidature.disabled = true;
 
-       const reponse = await fetch(
-    "/candidatures",
-    {
-        method: "POST",
-        credentials: "include",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(candidatureAPI)
-    }
-);
-        
+        const reponse = await fetch("/candidatures", {
+            method: "POST",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(candidatureAPI)
+        });
 
         const resultat = await reponse.json();
 
-       if (!reponse.ok) {
-    messageSuccesCandidature.textContent =
-        resultat.erreur || "Erreur lors de la candidature.";
+        // Ignorer les réponses des anciennes sessions
+        if (!sessionValide()) {
+            return;
+        }
 
-    // Fermer le formulaire si le freelance a déjà postulé
-    if (reponse.status === 409) {
-        setTimeout(() => {
-            formulaireCandidature.hidden = true;
-            bouton.textContent = "Postuler";
-            messageSuccesCandidature.textContent = "";
-        }, 2000);
-    }
+        if (!reponse.ok) {
 
-    return;
-}
+            messageSuccesCandidature.textContent =
+                resultat.erreur || "Erreur lors de la candidature.";
 
-       // 5. Confirmer la candidature
-messageSuccesCandidature.textContent =
-    "Candidature enregistrée avec succès !";
+            if (reponse.status === 409) {
+                bouton.disabled = true;
+                await chargerMesCandidatures();
+            }
 
-// Vider immédiatement le champ
-messageCandidature.value = "";
+            return;
+        }
 
-// Vérifier que le champ est bien vidé
-console.log(
-    "Champ après envoi :",
-    messageCandidature.value
-);
+        // Bloquer immédiatement une nouvelle candidature
+        bouton.disabled = true;
+        bouton.textContent = "Candidature : En attente";
 
-// Fermer le formulaire après 2 secondes
-setTimeout(() => {
+        // Vider et fermer le formulaire
+        messageCandidature.value = "";
+        formulaireCandidature.hidden = true;
+        messageSuccesCandidature.textContent = "";
 
-    // Masquer le formulaire
-    formulaireCandidature.hidden = true;
-
-    // Remettre le bouton dans son état initial
-    bouton.textContent = "Postuler";
-
-    // Effacer le message de confirmation
-    messageSuccesCandidature.textContent = "";
-
-    console.log("Formulaire fermé :", formulaireCandidature.hidden);
-
-}, 2000);
-
-        // 6. Actualiser le compteur affiché
-        projet.candidatures = (projet.candidatures || 0) + 1;
+        // Actualiser le compteur
+        projet.candidatures =
+            (Number(projet.candidatures) || 0) + 1;
 
         const compteur = carteProjet.querySelector(
             ".compteur-candidatures"
@@ -425,18 +430,50 @@ setTimeout(() => {
                 "Candidatures : " + projet.candidatures;
         }
 
-        console.log("Candidature SQLite :", resultat);
-        chargerMesCandidatures();
+        // Actualiser les candidatures depuis SQLite
+        await chargerMesCandidatures();
+
+        if (!sessionValide()) {
+            return;
+        }
+
+        // Afficher temporairement la confirmation
+        const messageConfirmation =
+            document.getElementById("messageMesCandidatures");
+
+        const confirmation =
+            "Candidature enregistrée avec succès !";
+
+        if (candidaturesFreelanceChargees) {
+
+            messageConfirmation.textContent = confirmation;
+
+            setTimeout(function() {
+                if (
+                    sessionValide() &&
+                    messageConfirmation.textContent === confirmation
+                ) {
+                    messageConfirmation.textContent = "";
+                }
+            }, 2000);
+        }
 
     } catch (erreur) {
+
+        if (!sessionValide()) {
+            return;
+        }
+
         console.error("Erreur candidature :", erreur);
 
         messageSuccesCandidature.textContent =
             "Impossible de contacter le serveur.";
 
-    } finally {
+        } finally {
+
         envoyerCandidature.disabled = false;
     }
+
 });
 }
 
@@ -459,7 +496,8 @@ boutonPostuler.hidden = true;
 
 // Identifier ce bouton pour notre actualisation
 boutonPostuler.dataset.actionRole = "freelance";
-
+boutonPostuler.dataset.projetId = projet.id;
+boutonPostuler.dataset.statut = projet.statut;
    if (
     projet.statut === "En cours" ||
     projet.statut === "Terminé"
@@ -1260,8 +1298,8 @@ nouveauStatut.textContent = "Statut : " + projet.statut;
 console.log("Statut après acceptation :", projet.id, nouveauStatut.textContent);
 console.log("Élément présent dans la page :", nouveauStatut.isConnected);
 
-// Actualiser le statut associé au bouton
 boutonStatut.dataset.statut = projet.statut;
+boutonPostuler.dataset.statut = projet.statut;
 
 // Actualiser la visibilité des boutons
 actualiserBoutonsSuppression();
@@ -1407,6 +1445,7 @@ if (!response.ok) {
 projet.statut = prochainStatut;
 nouveauStatut.textContent = "Statut : " + prochainStatut;
 boutonStatut.dataset.statut = prochainStatut;
+boutonPostuler.dataset.statut = prochainStatut;
 actualiserBoutonsSuppression();
 boutonPostuler.disabled = true;
 nouvelleCarte.querySelector(".form-candidature").hidden = true;
@@ -2089,15 +2128,68 @@ if (bouton.classList.contains("changer-statut")) {
     const boutonsPostuler = document.querySelectorAll(
         ".postuler-projet[data-action-role='freelance']"
     );
+boutonsPostuler.forEach(function(bouton) {
 
-    boutonsPostuler.forEach(function(bouton) {
+    const estFreelance =
+        utilisateurConnecte?.role === "freelance";
 
-        const estFreelance =
-            utilisateurConnecte?.role === "freelance";
+    bouton.hidden = !estFreelance;
 
-        bouton.hidden = !estFreelance;
+   if (!estFreelance || !candidaturesFreelanceChargees) {
 
-    });
+    bouton.hidden = true;
+
+    const formulaire = bouton.closest("article")
+        ?.querySelector(".form-candidature");
+
+    if (formulaire) {
+        formulaire.hidden = true;
+
+        formulaire.querySelectorAll("textarea").forEach(function(champ) {
+            champ.value = "";
+        });
+    }
+
+    return;
+}
+
+    // Rechercher une candidature pour cette mission
+    const candidature = candidaturesFreelance.find(
+        function(candidature) {
+            return Number(candidature.projet_id) ===
+                Number(bouton.dataset.projetId);
+        }
+    );
+
+       // Vérifier le statut de la mission
+    const statutProjet = (bouton.dataset.statut || "")
+        .trim()
+        .toLowerCase();
+
+    // Bloquer une nouvelle candidature
+    if (candidature) {
+        bouton.disabled = true;
+        bouton.textContent = "Candidature : " + candidature.statut;
+
+    } else if (
+        statutProjet === "terminé" ||
+        statutProjet === "termine"
+    ) {
+        bouton.disabled = true;
+        bouton.textContent = "Projet terminé";
+
+    } else if (statutProjet !== "ouvert") {
+        bouton.disabled = true;
+        bouton.textContent = "Candidatures closes";
+
+    } else {
+        bouton.disabled = false;
+        bouton.textContent = "Postuler";
+    }
+
+});
+
+
 
 }
 
@@ -2296,6 +2388,10 @@ bienvenueUtilisateur.textContent =
  utilisateurConnecte = data.utilisateur;
  versionSession++;
 
+ // Réinitialiser les candidatures de la session précédente
+candidaturesFreelance = [];
+candidaturesFreelanceChargees = false;
+
  // Actualiser les boutons selon le nouvel utilisateur
  actualiserBoutonsSuppression();
 
@@ -2357,6 +2453,15 @@ if (data.utilisateur.role === "freelance") {
 ========================================== */
 
 async function chargerMesCandidatures() {
+        // Vérifier le rôle du compte connecté
+    if (utilisateurConnecte?.role !== "freelance") {
+        return;
+    }
+
+    // Mémoriser la session au lancement de la requête
+    const freelanceIdAuDepart = utilisateurConnecte.id;
+    const versionAuDepart = versionSession;
+
 
     
     const section = document.getElementById("mesCandidatures");
@@ -2366,9 +2471,13 @@ async function chargerMesCandidatures() {
     // Afficher la section freelance
     section.hidden = false;
 
-    // Réinitialiser l'affichage
-    liste.replaceChildren();
-    message.textContent = "Chargement des candidatures...";
+   // Réinitialiser l'affichage
+liste.replaceChildren();
+message.textContent = "Chargement des candidatures...";
+
+// Désactiver temporairement l'accès aux candidatures
+candidaturesFreelanceChargees = false;
+actualiserBoutonsSuppression();
 
     try {
 
@@ -2380,17 +2489,35 @@ async function chargerMesCandidatures() {
             }
         );
 
-        const candidatures = await reponse.json();
+                const candidatures = await reponse.json();
 
-        if (!reponse.ok) {
+        // Ignorer la réponse si la session a changé
+        if (
+            versionSession !== versionAuDepart ||
+            utilisateurConnecte?.role !== "freelance" ||
+            Number(utilisateurConnecte?.id) !== Number(freelanceIdAuDepart)
+        ) {
+            return;
+        }
+
+           if (!reponse.ok) {
             throw new Error(
                 candidatures.erreur || "Impossible de charger les candidatures."
             );
         }
 
-        message.textContent = "";
+        // Mémoriser les candidatures du freelance connecté
+candidaturesFreelance = candidatures;
 
-        if (candidatures.length === 0) {
+// Confirmer que les candidatures sont chargées
+candidaturesFreelanceChargees = true;
+
+// Actualiser les boutons des missions
+actualiserBoutonsSuppression();
+
+message.textContent = "";
+
+if (candidatures.length === 0) {
             message.textContent = "Vous n'avez pas encore de candidature.";
             return;
         }
@@ -2458,8 +2585,16 @@ date.textContent = `Date : ${dateFormatee} à ${heure}`;
             liste.appendChild(carte);
 
         });
-
     } catch (erreur) {
+
+        // Ignorer les erreurs provenant d'une ancienne session
+        if (
+            versionSession !== versionAuDepart ||
+            utilisateurConnecte?.role !== "freelance" ||
+            Number(utilisateurConnecte?.id) !== Number(freelanceIdAuDepart)
+        ) {
+            return;
+        }
 
         console.error("Erreur mes candidatures :", erreur);
         message.textContent = erreur.message;
@@ -2577,6 +2712,9 @@ btnDeconnexion.addEventListener("click", async function () {
  utilisateurConnecte = null;
  // Invalider les anciens chargements
 versionSession++;
+// Effacer les candidatures du freelance déconnecté
+candidaturesFreelance = [];
+candidaturesFreelanceChargees = false;
 
 // Effacer les candidatures ouvertes dans les cartes des projets
 document.querySelectorAll(".liste-candidatures").forEach(function (liste) {
