@@ -1605,17 +1605,16 @@ publierProjet.addEventListener(
 
         event.preventDefault();
 
-       
+        // Vérifier que l'utilisateur est un client
+        if (utilisateurConnecte?.role !== "client") {
+            return;
+        }
 
         formProjet.hidden = false;
-
-       
 
         messageProjet.textContent = "";
     }
 );
-
-
 // =====================================
 // AFFICHAGE DE LA DATE DE DÉBUT
 // =====================================
@@ -2029,6 +2028,15 @@ filtrerProjets();
 // =========================
 
 function actualiserBoutonsSuppression() {
+
+    // Publication réservée aux clients connectés
+    publierProjet.hidden = !(
+        utilisateurConnecte?.role === "client"
+    );
+    // Fermer le formulaire si l'utilisateur n'est pas client
+    if (utilisateurConnecte?.role !== "client") {
+        formProjet.hidden = true;
+    }
 
     // Boutons réservés au client propriétaire
     const boutonsClient = document.querySelectorAll(

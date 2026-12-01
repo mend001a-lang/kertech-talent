@@ -185,6 +185,11 @@ footer nav a {
     opacity: 0.9;
 }
 
+/* Masquer le bouton de publication si nécessaire */
+#publierProjet[hidden] {
+    display: none;
+}
+
 /* Bouton de déconnexion KërTech Talent */
 
 #btnDeconnexion {
