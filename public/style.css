@@ -819,9 +819,17 @@ header h1 {
 /* =====================================
    CANDIDATURES - AFFICHAGE MOBILE
 ===================================== */
+
 @media (max-width: 768px) {
     #listeCandidaturesClient,
     #listeMesCandidatures {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Prévenir le zoom automatique sur iPhone */
+    input,
+    textarea,
+    select {
+        font-size: 16px;
     }
 }
