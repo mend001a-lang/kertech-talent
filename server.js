@@ -145,12 +145,323 @@ db.run(`
 });
 
 // =====================================
+// TABLE DES PROFILS FREELANCES
+// =====================================
+
+db.run(`
+    CREATE TABLE IF NOT EXISTS profils_freelances (
+        utilisateur_id INTEGER PRIMARY KEY,
+        specialite TEXT NOT NULL,
+        competences TEXT NOT NULL,
+        presentation TEXT NOT NULL,
+        localisation TEXT NOT NULL,
+        telephone TEXT,
+        profil_public INTEGER NOT NULL DEFAULT 0
+            CHECK (profil_public IN (0, 1)),
+        date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (utilisateur_id)
+            REFERENCES utilisateurs(id)
+            ON DELETE CASCADE
+    )
+`, (err) => {
+    if (err) {
+        console.error(
+            "Erreur table profils freelances :",
+            err.message
+        );
+   
+} else {
+    db.all("PRAGMA table_info(profils_freelances)", (err, colonnes) => {
+
+        if (err) {
+            console.error("Erreur vérification des colonnes :", err.message);
+            return;
+        }
+
+        const colonneExiste = colonnes.some(
+            colonne => colonne.name === "profil_public"
+        );
+
+        if (!colonneExiste) {
+
+            db.run(`
+                ALTER TABLE profils_freelances
+                ADD COLUMN profil_public INTEGER NOT NULL DEFAULT 0
+                CHECK (profil_public IN (0, 1))
+            `, (err) => {
+
+                if (err) {
+                    console.error("Erreur migration profils :", err.message);
+                    return;
+                }
+
+                console.log("Migration profils freelances réussie !");
+            });
+
+        } else {
+            console.log("Table profils freelances prête !");
+        }
+    });
+}
+
+});
+
+// =====================================
 // ACCUEIL
 // =====================================
 
 app.get("/", (req, res) => {
     res.sendFile("index.html", {
         root: __dirname + "/public"
+    });
+});
+
+
+// =====================================
+// CONSULTER SON PROFIL FREELANCE
+// =====================================
+
+app.get("/mon-profil", (req, res) => {
+
+    if (!req.session.userId) {
+        return res.status(401).json({
+            erreur: "Vous devez être connecté."
+        });
+    }
+
+    db.get(
+        "SELECT role FROM utilisateurs WHERE id = ?",
+        [req.session.userId],
+        (err, utilisateur) => {
+
+            if (err) {
+                return res.status(500).json({
+                    erreur: "Erreur de vérification du compte."
+                });
+            }
+
+            if (!utilisateur || utilisateur.role !== "freelance") {
+                return res.status(403).json({
+                    erreur: "Accès réservé aux freelances."
+                });
+            }
+
+           const sql = `
+    SELECT
+        specialite,
+        competences,
+        presentation,
+        localisation,
+        telephone,
+        profil_public
+    FROM profils_freelances
+    WHERE utilisateur_id = ?
+`;
+
+            db.get(
+                sql,
+                [req.session.userId],
+                (err, profil) => {
+
+                    if (err) {
+                        return res.status(500).json({
+                            erreur: "Impossible de récupérer le profil."
+                        });
+                    }
+
+                    return res.status(200).json({
+                        profil: profil || null
+                    });
+                }
+            );
+        }
+    );
+});
+
+
+// =====================================
+// CRÉER OU MODIFIER SON PROFIL FREELANCE
+// =====================================
+
+app.put("/mon-profil", (req, res) => {
+
+    // 1. Vérifier la connexion
+    if (!req.session.userId) {
+        return res.status(401).json({
+            erreur: "Vous devez être connecté."
+        });
+    }
+
+    const utilisateurId = req.session.userId;
+
+   // 2. Récupérer les informations
+const {
+    specialite,
+    competences,
+    presentation,
+    localisation,
+    telephone = "",
+    profil_public = 0
+} = req.body || {};
+
+    // 3. Vérifier les champs obligatoires
+    if (
+        typeof specialite !== "string" ||
+        specialite.trim() === "" ||
+        typeof competences !== "string" ||
+        competences.trim() === "" ||
+        typeof presentation !== "string" ||
+        presentation.trim() === "" ||
+        typeof localisation !== "string" ||
+        localisation.trim() === ""
+    ) {
+        return res.status(400).json({
+            erreur: "Veuillez renseigner tous les champs obligatoires."
+        });
+    }
+
+    // 4. Limiter la longueur des informations
+    if (
+        specialite.trim().length > 100 ||
+        competences.trim().length > 500 ||
+        presentation.trim().length > 1500 ||
+        localisation.trim().length > 100
+    ) {
+        return res.status(400).json({
+            erreur: "Un ou plusieurs champs sont trop longs."
+        });
+    }
+
+    // 5. Vérifier le téléphone facultatif
+    if (
+        typeof telephone !== "string" ||
+        (
+            telephone.trim() !== "" &&
+            !/^\+?[0-9]{7,15}$/.test(
+                telephone.replace(/\s/g, "")
+            )
+        )
+    ) {
+        return res.status(400).json({
+            erreur: "Numéro de téléphone invalide."
+        });
+    }
+
+// Vérifier la visibilité du profil
+if (profil_public !== 0 && profil_public !== 1) {
+    return res.status(400).json({
+        erreur: "Visibilité du profil invalide."
+    });
+}
+
+    // 6. Vérifier le rôle freelance
+    db.get(
+        "SELECT role FROM utilisateurs WHERE id = ?",
+        [utilisateurId],
+        (err, utilisateur) => {
+
+            if (err) {
+                return res.status(500).json({
+                    erreur: "Erreur de vérification du compte."
+                });
+            }
+
+            if (!utilisateur || utilisateur.role !== "freelance") {
+                return res.status(403).json({
+                    erreur: "Accès réservé aux freelances."
+                });
+            }
+
+            const sql = `
+    INSERT INTO profils_freelances (
+        utilisateur_id,
+        specialite,
+        competences,
+        presentation,
+        localisation,
+        telephone,
+        profil_public
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+
+    ON CONFLICT(utilisateur_id)
+    DO UPDATE SET
+        specialite = excluded.specialite,
+        competences = excluded.competences,
+        presentation = excluded.presentation,
+        localisation = excluded.localisation,
+        telephone = excluded.telephone,
+        profil_public = excluded.profil_public
+`;
+
+            db.run(
+                sql,
+                [
+                    utilisateurId,
+                    specialite.trim(),
+                    competences.trim(),
+                    presentation.trim(),
+                    localisation.trim(),
+                    telephone.replace(/\s/g, "") || null,
+                    profil_public
+                ],
+                function(err) {
+
+                    if (err) {
+                        console.error(
+                            "Erreur enregistrement profil :",
+                            err.message
+                        );
+
+                        return res.status(500).json({
+                            erreur: "Impossible d'enregistrer le profil."
+                        });
+                    }
+
+                    return res.status(200).json({
+                        message: "Votre profil a bien été enregistré !"
+                    });
+                }
+            );
+        }
+    );
+});
+// =====================================
+// LISTE PUBLIQUE DES FREELANCES
+// =====================================
+
+app.get("/freelances", (req, res) => {
+
+    const sql = `
+        SELECT
+            u.id,
+            u.nom,
+            p.specialite,
+            p.competences,
+            p.presentation,
+            p.localisation
+        FROM profils_freelances p
+        INNER JOIN utilisateurs u
+            ON p.utilisateur_id = u.id
+        WHERE u.role = 'freelance'
+            AND p.profil_public = 1
+        ORDER BY u.nom ASC
+    `;
+
+    db.all(sql, [], (err, freelances) => {
+
+        if (err) {
+            console.error(
+                "Erreur récupération freelances :",
+                err.message
+            );
+
+            return res.status(500).json({
+                erreur: "Impossible de récupérer les freelances."
+            });
+        }
+
+        return res.status(200).json(freelances);
     });
 });
 
@@ -920,12 +1231,6 @@ app.get("/mes-candidatures", (req, res) => {
         }
     );
 });
-
-
-
-/* ==========================================
-   ACCEPTER UNE CANDIDATURE
-========================================== */
 
 // ==========================================
 // ACCEPTER UNE CANDIDATURE

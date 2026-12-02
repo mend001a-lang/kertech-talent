@@ -864,3 +864,254 @@ header h1 {
 .changer-statut[hidden] {
     display: none;
 }
+/* =====================================
+   MON PROFIL PROFESSIONNEL
+===================================== */
+
+#monProfilFreelance {
+    max-width: 800px;
+    margin: 40px auto;
+    padding: 30px;
+    background-color: #FFFFFF;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+#monProfilFreelance h2 {
+    color: #1F2937;
+    margin-bottom: 15px;
+}
+
+#formProfilFreelance {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+#formProfilFreelance label {
+    font-weight: 600;
+    color: #1F2937;
+}
+
+#formProfilFreelance input:not([type="checkbox"]),
+#formProfilFreelance textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 16px;
+}
+
+#formProfilFreelance textarea {
+    resize: vertical;
+}
+
+#formProfilFreelance input:focus,
+#formProfilFreelance textarea:focus {
+    border-color: #00DF89;
+    outline: 2px solid #00DF89;
+    outline-offset: 2px;
+}
+
+/* Confidentialité du téléphone */
+
+#monProfilFreelance .information-confidentialite {
+    font-size: 14px;
+    color: #6B7280;
+    margin: 0;
+}
+
+/* Visibilité du profil */
+
+#monProfilFreelance .visibilite-profil {
+    background-color: #F9FAFB;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    padding: 16px;
+    margin: 10px 0;
+}
+
+#monProfilFreelance .visibilite-profil label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+#profilPublic {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    accent-color: #00DF89;
+}
+
+#monProfilFreelance .visibilite-profil p {
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 10px 0 0;
+}
+
+/* Bouton d'enregistrement */
+
+#enregistrerProfil {
+    width: 100%;
+    padding: 14px;
+    background-color: #00DF89;
+    color: #1F2937;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+#enregistrerProfil:hover {
+    background-color: #00C779;
+}
+
+#enregistrerProfil:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#messageProfilFreelance {
+    margin-top: 15px;
+    font-weight: 600;
+}
+
+/* Respecter la visibilité de la section */
+
+#monProfilFreelance[hidden] {
+    display: none;
+}
+
+/* Responsive mobile */
+
+@media (max-width: 768px) {
+
+    #monProfilFreelance {
+        margin: 20px 12px;
+        padding: 20px;
+    }
+
+    #monProfilFreelance h2 {
+        font-size: 22px;
+    }
+
+}
+/* =====================================
+   CARTES DES PROFILS FREELANCES
+===================================== */
+
+#freelancesGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+#freelancesGrid .carte-freelance {
+    background-color: #FFFFFF;
+    padding: 24px;
+    border-radius: 12px;
+    border: 1px solid #E5E7EB;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    min-width: 0;
+}
+
+#freelancesGrid .carte-freelance:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+#freelancesGrid .carte-freelance h3 {
+    color: #1F2937;
+    font-size: 20px;
+    margin-bottom: 12px;
+    overflow-wrap: anywhere;
+}
+
+#freelancesGrid .carte-freelance p {
+    line-height: 1.6;
+    margin-bottom: 12px;
+    overflow-wrap: anywhere;
+}
+
+#freelancesGrid .specialite-freelance {
+    color: #047857;
+    font-weight: 600;
+}
+
+#freelancesGrid .competences-freelance {
+    background-color: #F9FAFB;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+#freelancesGrid .presentation-freelance {
+    color: #374151;
+    white-space: pre-wrap;
+}
+
+#freelancesGrid .localisation-freelance {
+    color: #6B7280;
+    font-size: 14px;
+}
+
+/* Responsive tablette */
+
+@media (max-width: 1024px) {
+
+    #freelancesGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+/* Responsive mobile */
+
+@media (max-width: 768px) {
+
+    #freelancesGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #freelancesGrid .carte-freelance {
+        padding: 20px;
+    }
+
+}
+/* =====================================
+   CHAMP DE RECHERCHE DES FREELANCES
+===================================== */
+
+#rechercheFreelance {
+    display: block;
+    width: 100%;
+    max-width: 500px;
+    box-sizing: border-box;
+    padding: 14px 16px;
+    margin: 20px 0 25px;
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+    background-color: #FFFFFF;
+    color: #1F2937;
+    font-family: inherit;
+    font-size: 16px;
+    transition: border-color 0.3s ease;
+}
+
+#rechercheFreelance:focus {
+    border-color: #00DF89;
+    outline: 2px solid #00DF89;
+    outline-offset: 2px;
+}
+
+#rechercheFreelance::placeholder {
+    color: #6B7280;
+}

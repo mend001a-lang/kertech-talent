@@ -578,6 +578,94 @@
 
 </section>
 
+<!-- =====================================
+     MON PROFIL PROFESSIONNEL
+===================================== -->
+
+<section id="monProfilFreelance" hidden>
+
+    <h2>Mon profil professionnel</h2>
+
+    <p>
+        Présentez votre expertise et vos compétences
+        aux personnes qui proposent des missions sur KërTech Talent.
+    </p>
+
+    <form id="formProfilFreelance">
+
+        <label for="specialiteProfil">Spécialité *</label>
+        <input
+            type="text"
+            id="specialiteProfil"
+            placeholder="Ex : Développeur Web"
+            maxlength="100"
+            required
+        >
+
+        <label for="competencesProfil">Compétences *</label>
+        <textarea
+            id="competencesProfil"
+            placeholder="Ex : HTML, CSS, JavaScript, React"
+            maxlength="500"
+            rows="3"
+            required
+        ></textarea>
+
+        <label for="presentationProfil">Présentation *</label>
+        <textarea
+            id="presentationProfil"
+            placeholder="Présentez votre parcours et votre expertise."
+            maxlength="1500"
+            rows="5"
+            required
+        ></textarea>
+
+        <label for="localisationProfil">Localisation *</label>
+        <input
+            type="text"
+            id="localisationProfil"
+            placeholder="Ex : Dakar, Sénégal"
+            maxlength="100"
+            required
+        >
+
+        <label for="telephoneProfil">Téléphone (facultatif)</label>
+        <input
+            type="tel"
+            id="telephoneProfil"
+            placeholder="Ex : +221..."
+        >
+
+        <p class="information-confidentialite">
+            Votre numéro de téléphone reste privé.
+        </p>
+
+        <div class="visibilite-profil">
+
+            <label for="profilPublic">
+                <input type="checkbox" id="profilPublic">
+                Rendre mon profil professionnel public
+            </label>
+
+            <p>
+                Votre nom, votre spécialité, vos compétences,
+                votre présentation et votre localisation seront
+                visibles dans la rubrique « Nos freelances ».
+                Vous pourrez masquer votre profil à tout moment.
+            </p>
+
+        </div>
+
+        <button type="submit" id="enregistrerProfil">
+            Enregistrer mon profil
+        </button>
+
+    </form>
+
+    <p id="messageProfilFreelance" role="status"></p>
+
+</section>
+
 <!-- =========================
      CONTACT KËRTECH TALENT
 ========================= -->

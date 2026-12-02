@@ -165,6 +165,115 @@ boutonsContacter.forEach(function(bouton) {
 
 });
 
+// ==================================================
+// AFFICHAGE DES PROFILS PUBLICS DES FREELANCES
+// ==================================================
+
+function creerCarteFreelance(freelance) {
+
+    const carte = document.createElement("article");
+    carte.classList.add("carte-freelance");
+
+    // Nom du freelance
+    const nom = document.createElement("h3");
+    nom.textContent = freelance.nom;
+
+    // Spécialité
+    const specialite = document.createElement("p");
+    specialite.classList.add("specialite-freelance");
+    specialite.textContent = freelance.specialite;
+
+    // Compétences
+    const competences = document.createElement("p");
+    competences.classList.add("competences-freelance");
+    competences.textContent =
+        "Compétences : " + freelance.competences;
+
+    // Présentation professionnelle
+    const presentation = document.createElement("p");
+    presentation.classList.add("presentation-freelance");
+    presentation.textContent = freelance.presentation;
+
+    // Localisation
+    const localisation = document.createElement("p");
+    localisation.classList.add("localisation-freelance");
+    localisation.textContent =
+        "📍 " + freelance.localisation;
+
+    // Construire la carte
+    carte.appendChild(nom);
+    carte.appendChild(specialite);
+    carte.appendChild(competences);
+    carte.appendChild(presentation);
+    carte.appendChild(localisation);
+
+    return carte;
+}
+
+
+// ==================================================
+// CHARGEMENT DES FREELANCES DEPUIS L'API
+// ==================================================
+
+let versionChargementFreelances = 0;
+
+async function chargerFreelances() {
+
+    const versionAuDepart = ++versionChargementFreelances;
+
+    try {
+
+        const reponse = await fetch("/freelances", {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store"
+        });
+
+        const freelances = await reponse.json();
+
+        // Ignorer une ancienne réponse
+        if (versionAuDepart !== versionChargementFreelances) {
+            return;
+        }
+
+        if (!reponse.ok || !Array.isArray(freelances)) {
+            throw new Error(
+                "Impossible de charger les freelances."
+            );
+        }
+
+        // Vider les anciennes cartes
+        freelancesGrid.replaceChildren();
+
+        // Créer les cartes des profils publics
+        freelances.forEach(function(freelance) {
+
+            const carte = creerCarteFreelance(freelance);
+
+            freelancesGrid.appendChild(carte);
+
+        });
+
+        // Actualiser la recherche et le compteur
+        filtrerFreelances();
+
+    } catch (erreur) {
+
+        if (versionAuDepart !== versionChargementFreelances) {
+            return;
+        }
+
+        freelancesGrid.replaceChildren();
+
+        compteurFreelances.textContent =
+            "Impossible de charger les freelances.";
+
+        aucunFreelance.hidden = true;
+
+        console.error("Erreur chargement freelances :", erreur);
+
+    }
+}
 
 // ==================================================
 // RECHERCHE DES FREELANCES
@@ -2063,7 +2172,7 @@ filtreCategorie.addEventListener(
 // AFFICHAGE INITIAL DES COMPTEURS
 // ==================================================
 
-filtrerFreelances();
+chargerFreelances();
 filtrerProjets();
 
 // =========================
@@ -2080,6 +2189,22 @@ function actualiserBoutonsSuppression() {
     if (utilisateurConnecte?.role !== "client") {
         formProjet.hidden = true;
     }
+    // Profil professionnel réservé aux freelances connectés
+const sectionProfil = document.querySelector("#monProfilFreelance");
+const formulaireProfil = document.querySelector("#formProfilFreelance");
+const messageProfil = document.querySelector("#messageProfilFreelance");
+
+const estFreelanceConnecte =
+    utilisateurConnecte?.role === "freelance";
+
+sectionProfil.hidden = !estFreelanceConnecte;
+
+// Réinitialiser le profil en cas de déconnexion
+// ou de connexion avec un compte client
+if (!estFreelanceConnecte) {
+    formulaireProfil.reset();
+    messageProfil.textContent = "";
+}
 
     // Boutons réservés au client propriétaire
     const boutonsClient = document.querySelectorAll(
@@ -2415,8 +2540,11 @@ if (data.utilisateur.role === "freelance") {
     // Masquer le tableau de bord client
     document.getElementById("dashboardClient").hidden = true;
 
-    // Charger les candidatures du freelance
-    chargerMesCandidatures();
+   // Charger les candidatures du freelance
+chargerMesCandidatures();
+
+// Charger le profil professionnel du freelance
+chargerMonProfil();
 
 } else if (data.utilisateur.role === "client") {
 
@@ -2450,7 +2578,264 @@ if (data.utilisateur.role === "freelance") {
     console.log("Formulaire de connexion détecté !");
 });
 
+/* ==========================================
+   CHARGEMENT DU PROFIL PROFESSIONNEL
+========================================== */
 
+async function chargerMonProfil() {
+
+    // Vérifier le rôle du compte connecté
+    if (utilisateurConnecte?.role !== "freelance") {
+        return;
+    }
+
+    // Mémoriser la session actuelle
+    const freelanceIdAuDepart = utilisateurConnecte.id;
+    const versionAuDepart = versionSession;
+
+    const formulaire = document.getElementById("formProfilFreelance");
+    const message = document.getElementById("messageProfilFreelance");
+
+    // Vérifier que la session n'a pas changé
+    function sessionToujoursValide() {
+        return (
+            versionSession === versionAuDepart &&
+            utilisateurConnecte?.role === "freelance" &&
+            Number(utilisateurConnecte.id) === Number(freelanceIdAuDepart)
+        );
+    }
+
+    // Réinitialiser et désactiver le formulaire
+    formulaire.reset();
+
+    const champs = formulaire.querySelectorAll(
+        "input, textarea, button"
+    );
+
+    champs.forEach(champ => {
+        champ.disabled = true;
+    });
+
+    message.textContent = "Chargement de votre profil...";
+    message.style.color = "#6B7280";
+
+    try {
+
+        const reponse = await fetch("/mon-profil", {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store"
+        });
+
+        const donnees = await reponse.json();
+
+        // Ignorer la réponse si la session a changé
+        if (!sessionToujoursValide()) {
+            return;
+        }
+
+        if (!reponse.ok) {
+            throw new Error(
+                donnees.erreur || "Impossible de charger votre profil."
+            );
+        }
+
+        const profil = donnees.profil;
+
+        // Remplir le formulaire si un profil existe
+        if (profil) {
+
+            document.getElementById("specialiteProfil").value =
+                profil.specialite || "";
+
+            document.getElementById("competencesProfil").value =
+                profil.competences || "";
+
+            document.getElementById("presentationProfil").value =
+                profil.presentation || "";
+
+            document.getElementById("localisationProfil").value =
+                profil.localisation || "";
+
+            document.getElementById("telephoneProfil").value =
+                profil.telephone || "";
+
+            document.getElementById("profilPublic").checked =
+                Number(profil.profil_public) === 1;
+        }
+
+        message.textContent = "";
+
+        // Réactiver le formulaire après un chargement réussi
+        champs.forEach(champ => {
+            champ.disabled = false;
+        });
+
+    } catch (erreur) {
+
+        if (!sessionToujoursValide()) {
+            return;
+        }
+
+        message.textContent = erreur.message;
+        message.style.color = "#DC2626";
+
+        console.error("Erreur chargement profil :", erreur);
+    }
+}
+
+/* ==========================================
+   ENREGISTREMENT DU PROFIL PROFESSIONNEL
+========================================== */
+
+document.getElementById("formProfilFreelance")
+    .addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    // Vérifier le rôle du compte connecté
+    if (utilisateurConnecte?.role !== "freelance") {
+        return;
+    }
+
+    const formulaire = this;
+    const message = document.getElementById("messageProfilFreelance");
+    const bouton = document.getElementById("enregistrerProfil");
+
+    // Empêcher les enregistrements multiples
+    if (bouton.disabled) {
+        return;
+    }
+
+    // Mémoriser la session actuelle
+    const freelanceIdAuDepart = utilisateurConnecte.id;
+    const versionAuDepart = versionSession;
+
+    function sessionToujoursValide() {
+        return (
+            versionSession === versionAuDepart &&
+            utilisateurConnecte?.role === "freelance" &&
+            Number(utilisateurConnecte.id) === Number(freelanceIdAuDepart)
+        );
+    }
+
+    // Récupérer les informations du formulaire
+    const profil = {
+
+        specialite:
+            document.getElementById("specialiteProfil").value.trim(),
+
+        competences:
+            document.getElementById("competencesProfil").value.trim(),
+
+        presentation:
+            document.getElementById("presentationProfil").value.trim(),
+
+        localisation:
+            document.getElementById("localisationProfil").value.trim(),
+
+        telephone:
+            document.getElementById("telephoneProfil").value.trim(),
+
+        profil_public:
+            document.getElementById("profilPublic").checked ? 1 : 0
+    };
+
+    // Vérifier les champs obligatoires
+    if (
+        !profil.specialite ||
+        !profil.competences ||
+        !profil.presentation ||
+        !profil.localisation
+    ) {
+        message.textContent =
+            "Veuillez renseigner tous les champs obligatoires.";
+
+        message.style.color = "#DC2626";
+        return;
+    }
+
+    // Désactiver les champs pendant l'enregistrement
+    const champs = formulaire.querySelectorAll(
+        "input, textarea, button"
+    );
+
+    champs.forEach(champ => {
+        champ.disabled = true;
+    });
+
+    message.textContent = "Enregistrement de votre profil...";
+    message.style.color = "#6B7280";
+
+    try {
+
+        const reponse = await fetch("/mon-profil", {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            credentials: "include",
+            body: JSON.stringify(profil)
+        });
+
+        const donnees = await reponse.json();
+
+        // Ignorer la réponse si la session a changé
+        if (!sessionToujoursValide()) {
+            return;
+        }
+
+        if (!reponse.ok) {
+            throw new Error(
+                donnees.erreur || "Impossible d'enregistrer votre profil."
+            );
+        }
+
+       message.textContent =
+    "Votre profil a bien été enregistré !";
+
+message.style.color = "#047857";
+
+// Actualiser les profils publics
+await chargerFreelances();
+
+        // Effacer le message après 5 secondes
+        setTimeout(() => {
+
+            if (
+                sessionToujoursValide() &&
+                message.textContent ===
+                    "Votre profil a bien été enregistré !"
+            ) {
+                message.textContent = "";
+            }
+
+        }, 5000);
+
+    } catch (erreur) {
+
+        if (!sessionToujoursValide()) {
+            return;
+        }
+
+        message.textContent = erreur.message;
+        message.style.color = "#DC2626";
+
+        console.error("Erreur enregistrement profil :", erreur);
+
+    } finally {
+
+        // Réactiver les champs uniquement si la session est valide
+        if (sessionToujoursValide()) {
+
+            champs.forEach(champ => {
+                champ.disabled = false;
+            });
+
+        }
+    }
+
+});
 
 /* ==========================================
    TABLEAU DE BORD - MES CANDIDATURES
@@ -2651,7 +3036,10 @@ actualiserBoutonsSuppression();
                 "Espace Freelance : bienvenue sur KërTech Talent !";
 
             // Afficher les candidatures après actualisation
-            chargerMesCandidatures();
+chargerMesCandidatures();
+
+// Charger le profil professionnel après actualisation
+chargerMonProfil();
 
 
 
