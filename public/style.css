@@ -814,3 +814,14 @@ header h1 {
     object-fit: contain;
     flex-shrink: 0;
 }
+
+
+/* =====================================
+   CANDIDATURES - AFFICHAGE MOBILE
+===================================== */
+@media (max-width: 768px) {
+    #listeCandidaturesClient,
+    #listeMesCandidatures {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
