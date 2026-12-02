@@ -1049,8 +1049,8 @@ const nouveauBudget = document.createElement("p");
 
 nouveauBudget.textContent =
     "Budget : " +
-    (projet.budget === "Non renseigné"
-        ? "Non renseigné"
+    (projet.budget == null
+        ? "À discuter"
         : Number(projet.budget).toLocaleString("fr-FR") + " FCFA");
 
         // =========================
@@ -1883,23 +1883,27 @@ if (
         }
 
 
-        // Budget
-        if (
-            budget === "" ||
+       // Budget facultatif
+if (
+    budgetProjet.validity.badInput ||
+    (
+        budget.trim() !== "" &&
+        (
+            !Number.isFinite(Number(budget)) ||
             Number(budget) < 1
-        ) {
+        )
+    )
+) {
 
-            erreurBudget.textContent =
-                "Veuillez saisir un budget valide.";
+    erreurBudget.textContent =
+        "Veuillez saisir un budget valide.";
 
-            erreurBudget.classList.add(
-                "erreur"
-            );
+    erreurBudget.classList.add(
+        "erreur"
+    );
 
-            formulaireValide = false;
-        }
-
-
+    formulaireValide = false;
+}
         // Catégorie
         if (categorie === "") {
 
@@ -1920,7 +1924,7 @@ if (
 const projetAPI = {
     titre: titre.trim(),
     description: description.trim(),
-    budget: Number(budget),
+   budget: budget.trim() === "" ? null : Number(budget),
     categorie: categorie,
     localisation: localisation,
 
@@ -1934,7 +1938,7 @@ const projetAPI = {
     id: null,
     titre: titre.trim(),
     description: description.trim(),
-    budget: budget,
+    budget: projetAPI.budget,
     categorie: categorie,
     localisation: localisation,
     debut_mission: debutMission,
@@ -2349,9 +2353,6 @@ async function chargerProjets() {
 
             projet.candidatures =
                 Number(projet.candidatures) || 0;
-
-            projet.budget =
-                projet.budget ?? "Non renseigné";
 
             creerCarteProjet(projet);
 

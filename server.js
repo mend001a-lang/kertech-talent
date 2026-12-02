@@ -792,19 +792,36 @@ const {
                     erreur: "Le titre et la description sont obligatoires."
                 });
             }
-// Vérifier le budget
-const budgetNombre = Number(budget);
+// Vérifier le budget facultatif
+let budgetNombre = null;
 
-if (
+const budgetNonRenseigne =
     budget === null ||
     budget === undefined ||
-    budget === "" ||
-    !Number.isFinite(budgetNombre) ||
-    budgetNombre < 1
-) {
-    return res.status(400).json({
-        erreur: "Veuillez saisir un budget valide."
-    });
+    (typeof budget === "string" && budget.trim() === "");
+
+if (!budgetNonRenseigne) {
+
+    // Accepter uniquement un nombre ou une chaîne numérique
+    if (
+        typeof budget !== "number" &&
+        typeof budget !== "string"
+    ) {
+        return res.status(400).json({
+            erreur: "Veuillez saisir un budget valide."
+        });
+    }
+
+    budgetNombre = Number(budget);
+
+    if (
+        !Number.isFinite(budgetNombre) ||
+        budgetNombre < 1
+    ) {
+        return res.status(400).json({
+            erreur: "Veuillez saisir un budget valide."
+        });
+    }
 }
 
 // =====================================
