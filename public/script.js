@@ -599,7 +599,7 @@ boutonSupprimer.dataset.candidatures =
                 return;
             }
             try {
-            
+
 const reponse = await fetch(
     `/projets/${projet.id}`,
     {
@@ -617,33 +617,37 @@ if (!reponse.ok) {
     return;
 }
 
+carteProjet.remove();
 
-        
-            carteProjet.remove();
+// Afficher le message de confirmation
+messageProjet.textContent =
+    "Le projet a bien été supprimé.";
 
+messageProjet.classList.remove("erreur");
+messageProjet.classList.add("succes");
 
-            messageProjet.textContent =
-                "Le projet a bien été supprimé.";
+// Masquer le message après 5 secondes
+setTimeout(function () {
+    if (
+        messageProjet.textContent ===
+        "Le projet a bien été supprimé."
+    ) {
+        messageProjet.textContent = "";
+    }
+}, 5000);
 
-            messageProjet.classList.add(
-                "succes"
-            );
+// Actualiser la liste des projets
+filtrerProjets();
 
-
-            filtrerProjets();
+// Actualiser les statistiques du client
+await chargerStatistiquesClient();
             } catch (erreur) {
     console.error(erreur);
-
     messageProjet.textContent =
         "Impossible de contacter le serveur.";
-
     messageProjet.classList.remove("succes");
     messageProjet.classList.add("erreur");
-}
-        }
-    );
-
-
+} } );
     carteProjet.appendChild(
         boutonSupprimer
     );
@@ -704,8 +708,8 @@ async function chargerStatistiquesClient() {
 
 async function chargerCandidaturesClient() {
 // Mémoriser le client au début du chargement
-const clientIdAuDepart = utilisateurConnecte?.id; 
-const versionAuDepart = versionSession;   
+const clientIdAuDepart = utilisateurConnecte?.id;
+const versionAuDepart = versionSession;
 
     const liste = document.getElementById("listeCandidaturesClient");
     const message = document.getElementById("messageCandidaturesClient");
@@ -787,7 +791,7 @@ function afficherStatut() {
 
 afficherStatut();
 
-           
+
 carte.appendChild(titre);
 carte.appendChild(texte);
 carte.appendChild(statut);
@@ -1103,7 +1107,7 @@ ajouterCandidature(
 const boutonPostuler =
     nouvelleCarte.querySelector(".postuler-projet");
 
-    
+
 boutonVoirCandidatures.addEventListener("click", async function () {
     const versionAuDepart = versionSession;
     const clientIdAuDepart = utilisateurConnecte?.id;
@@ -1129,7 +1133,7 @@ boutonVoirCandidatures.addEventListener("click", async function () {
             throw new Error("Erreur HTTP : " + reponse.status);
         }
 
-      
+
 const candidatures = await reponse.json();
 
 // Ignorer une réponse provenant d'une ancienne session
@@ -1177,7 +1181,7 @@ if (candidatures.length === 0) {
             message.textContent =
                 "Message : " + candidature.message;
 
-            
+
 
 
 const texte = document.createElement("p");
@@ -1276,7 +1280,7 @@ if (candidature.statut === "En attente") {
                     resultat.erreur || "Impossible d'accepter la candidature."
                 );
             }
-            
+
 
             candidature.statut = resultat.statut;
 afficherStatut();
@@ -1473,7 +1477,7 @@ chargerStatistiquesClient();
     // CANDIDATURE
     // =========================
 
-  
+
 
 
     // =========================
@@ -2247,9 +2251,9 @@ async function chargerProjets() {
 // Charger les projets au démarrage de la page
 chargerProjets();
 
-    
 
-    
+
+
     // =========================
 // INSCRIPTION KËRTECH TALENT
 // =========================
@@ -2383,7 +2387,7 @@ espaceUtilisateur.hidden = false;
 bienvenueUtilisateur.textContent =
     "Bonjour " + data.utilisateur.nom + " 👋";
 
-    
+
  // Mémoriser l'utilisateur connecté
  utilisateurConnecte = data.utilisateur;
  versionSession++;
@@ -2463,7 +2467,7 @@ async function chargerMesCandidatures() {
     const versionAuDepart = versionSession;
 
 
-    
+
     const section = document.getElementById("mesCandidatures");
     const liste = document.getElementById("listeMesCandidatures");
     const message = document.getElementById("messageMesCandidatures");
@@ -2546,7 +2550,7 @@ if (candidature.statut === "En attente") {
 } else if (candidature.statut === "Refusée") {
     statut.classList.add("statut-refusee");
 }
-            
+
 
 
             // Création du paragraphe de date
@@ -2638,7 +2642,7 @@ actualiserBoutonsSuppression();
             "Bonjour " + data.utilisateur.nom + " 👋";
 
         // Personnaliser l'espace selon le rôle
-        
+
 
         // Personnaliser l'espace selon le rôle
         if (data.utilisateur.role === "freelance") {
@@ -2649,7 +2653,7 @@ actualiserBoutonsSuppression();
             // Afficher les candidatures après actualisation
             chargerMesCandidatures();
 
-        
+
 
 } else if (data.utilisateur.role === "client") {
 
@@ -2672,7 +2676,7 @@ chargerCandidaturesClient();
 }
 
 
-        
+
         else {
 
             roleUtilisateur.textContent =
