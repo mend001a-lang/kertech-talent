@@ -847,6 +847,17 @@ header h1 {
         text-align: center;
     }}
 
+    /* Améliorer la lisibilité des candidatures déjà traitées */
+.postuler-projet:disabled {
+    background-color: #E5E7EB;
+    color: #374151;
+    opacity: 1;
+    cursor: not-allowed;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 8px;
+}
+
 /* Respecter les conditions de visibilité des boutons */
 .btn-voir-candidatures[hidden],
 .btn-supprimer[hidden],
