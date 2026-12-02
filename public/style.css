@@ -845,5 +845,11 @@ header h1 {
         font-size: 15px;
         font-weight: 600;
         text-align: center;
-    }
+    }}
+
+/* Respecter les conditions de visibilité des boutons */
+.btn-voir-candidatures[hidden],
+.btn-supprimer[hidden],
+.changer-statut[hidden] {
+    display: none;
 }
