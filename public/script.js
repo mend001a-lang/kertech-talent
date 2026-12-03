@@ -1029,7 +1029,24 @@ console.log("Utilisateur connecté :", utilisateurConnecte);
 
     nouveauTitre.textContent =
         projet.titre;
+// =========================
+// DONNEUR DE MISSION
+// =========================
 
+const nouveauDonneur = document.createElement("p");
+
+nouveauDonneur.classList.add("donneur-projet");
+
+if (projet.nom_donneur && projet.nom_donneur.trim() !== "") {
+
+    const typeDonneur =
+        projet.type_donneur === "organisation"
+            ? "Entreprise / Organisation"
+            : "Particulier";
+
+    nouveauDonneur.textContent =
+        "Publié par : " + projet.nom_donneur + " (" + typeDonneur + ")";
+}
 
     // =========================
     // DESCRIPTION
@@ -1161,6 +1178,9 @@ boutonStatut.classList.add(
     nouvelleCarte.appendChild(
         nouveauTitre
     );
+    if (nouveauDonneur.textContent !== "") {
+    nouvelleCarte.appendChild(nouveauDonneur);
+}
 
     nouvelleCarte.appendChild(
         nouvelleDescription
@@ -1787,6 +1807,58 @@ debutMissionProjet.addEventListener("change", function () {
 });
 
 // ==================================================
+// TYPE DE DONNEUR DE MISSION
+// ==================================================
+
+const typeDonneurProjet =
+    document.getElementById("typeDonneurProjet");
+
+const nomDonneurProjet =
+    document.getElementById("nomDonneurProjet");
+
+const labelNomDonneurProjet =
+    document.getElementById("labelNomDonneurProjet");
+
+function actualiserLibelleDonneur() {
+
+    if (typeDonneurProjet.value === "particulier") {
+
+        labelNomDonneurProjet.textContent =
+            "Prénom et nom *";
+
+        nomDonneurProjet.placeholder =
+            "Ex : Mamadou Diop";
+
+    } else if (typeDonneurProjet.value === "organisation") {
+
+        labelNomDonneurProjet.textContent =
+            "Nom de l'entreprise ou de l'organisation *";
+
+        nomDonneurProjet.placeholder =
+            "Ex : Dakar Digital";
+
+    } else {
+
+        labelNomDonneurProjet.textContent =
+            "Nom du donneur de mission *";
+
+        nomDonneurProjet.placeholder =
+            "Votre nom ou celui de votre organisation";
+    }
+}
+
+typeDonneurProjet.addEventListener(
+    "change",
+    actualiserLibelleDonneur
+);
+
+formProjet.addEventListener("reset", function() {
+    setTimeout(actualiserLibelleDonneur, 0);
+});
+
+actualiserLibelleDonneur();
+
+// ==================================================
 // PUBLICATION D'UN PROJET
 // ==================================================
 
@@ -1796,6 +1868,14 @@ formProjet.addEventListener(
 
         event.preventDefault();
         console.log("TEST KTT : formulaire déclenché !");
+
+        // Récupérer les informations du donneur de mission
+const typeDonneur =
+    document.getElementById("typeDonneurProjet").value;
+
+const nomDonneur =
+    document.getElementById("nomDonneurProjet").value.trim();
+    const telephoneDonneur = document.getElementById("telephoneDonneurProjet").value.trim();
 
 
         const titre =
@@ -1825,6 +1905,17 @@ const debutMission = debutMissionProjet.value;
 const datePrecise = datePreciseProjet.value;
 
         let formulaireValide = true;
+        // VALIDATION DU DONNEUR DE MISSION
+
+if (!["particulier", "organisation"].includes(typeDonneur)) {
+    alert("Veuillez choisir un type de donneur de mission valide.");
+    formulaireValide = false;
+}
+
+if (nomDonneur === "" || nomDonneur.length > 150) {
+    alert("Veuillez renseigner un nom valide de 150 caractères maximum.");
+    formulaireValide = false;
+}
 
 
         // Efface les anciennes erreurs
@@ -1921,31 +2012,42 @@ if (
         if (!formulaireValide) {
             return;
         }
+
 const projetAPI = {
     titre: titre.trim(),
     description: description.trim(),
-   budget: budget.trim() === "" ? null : Number(budget),
+    budget: budget.trim() === "" ? null : Number(budget),
     categorie: categorie,
     localisation: localisation,
+
+    // DONNEUR DE MISSION
+    type_donneur: typeDonneur,
+    nom_donneur: nomDonneur,
+    telephone_donneur: telephoneDonneur || null,
 
     // DATE DE DÉBUT
     debutMission: debutMission,
     datePrecise: datePrecise,
-
     statut: "Ouvert"
 };
-  const projet = {
+
+
+// Création de l'objet projet
+const projet = {
     id: null,
     titre: titre.trim(),
     description: description.trim(),
     budget: projetAPI.budget,
     categorie: categorie,
     localisation: localisation,
+    type_donneur: typeDonneur,
+    nom_donneur: nomDonneur,
     debut_mission: debutMission,
     date_precise: datePrecise,
     statut: "Ouvert",
     candidatures: 0
 };
+
 try {
 
    await fetch("/projets", {

@@ -707,12 +707,22 @@ app.get("/session", (req, res) => {
 // LISTE DES PROJETS
 // =====================================
 
-
 app.get("/projets", (req, res) => {
 
     const sql = `
         SELECT
-            p.*,
+            p.id,
+            p.titre,
+            p.description,
+            p.budget,
+            p.categorie,
+            p.statut,
+            p.client_id,
+            p.localisation,
+            p.debut_mission,
+            p.date_precise,
+            p.type_donneur,
+            p.nom_donneur,
             (
                 SELECT COUNT(*)
                 FROM candidatures AS c
@@ -734,9 +744,6 @@ app.get("/projets", (req, res) => {
         return res.status(200).json(projets);
     });
 });
-
-
-
 // =====================================
 // PUBLIER UN PROJET (CLIENT)
 // =====================================
@@ -779,7 +786,10 @@ const {
     categorie,
     localisation,
     debutMission,
-    datePrecise
+    datePrecise,
+    type_donneur,
+    nom_donneur,
+    telephone_donneur
 } = req.body || {};
             // 4. Valider les champs obligatoires
             if (
@@ -792,6 +802,63 @@ const {
                     erreur: "Le titre et la description sont obligatoires."
                 });
             }
+
+            // Vérifier le type de donneur de mission
+const typesDonneursAutorises = [
+    "particulier",
+    "organisation"
+];
+
+if (!typesDonneursAutorises.includes(type_donneur)) {
+    return res.status(400).json({
+        erreur: "Veuillez choisir un type de donneur de mission valide."
+    });
+}
+
+// Vérifier le nom du donneur de mission
+if (
+    typeof nom_donneur !== "string" ||
+    nom_donneur.trim() === "" ||
+    nom_donneur.trim().length > 150
+) {
+    return res.status(400).json({
+        erreur: "Veuillez renseigner un nom valide de 150 caractères maximum."
+    });
+}
+// Validation du téléphone facultatif
+let telephoneDonneurNormalise = null;
+
+if (
+    telephone_donneur !== undefined &&
+    telephone_donneur !== null
+) {
+    if (typeof telephone_donneur !== "string") {
+        return res.status(400).json({
+            erreur: "Numéro de téléphone invalide."
+        });
+    }
+
+    const telephone = telephone_donneur.trim();
+
+    if (telephone !== "") {
+
+        const formatValide = /^\+?[0-9\s().-]+$/.test(telephone);
+
+        const numeroNormalise = telephone.replace(/[\s().-]/g, "");
+
+        if (
+            !formatValide ||
+            !/^\+?[0-9]{7,15}$/.test(numeroNormalise)
+        ) {
+            return res.status(400).json({
+                erreur: "Veuillez renseigner un numéro de téléphone valide."
+            });
+        }
+
+        telephoneDonneurNormalise = numeroNormalise;
+    }
+}
+
 // Vérifier le budget facultatif
 let budgetNombre = null;
 
@@ -911,9 +978,12 @@ db.run(
          client_id,
          localisation,
          debut_mission,
-         date_precise
+         date_precise,
+         type_donneur,
+         nom_donneur,
+         telephone_donneur
      )
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
         titre.trim(),
         description.trim(),
@@ -927,7 +997,10 @@ db.run(
         debutMission || null,
         debutMission === "À une date précise"
             ? datePrecise
-            : null
+            : null,
+        type_donneur,
+nom_donneur.trim(),
+telephoneDonneurNormalise
     ],
     function (err) {
 

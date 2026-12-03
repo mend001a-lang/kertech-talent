@@ -411,7 +411,54 @@
             ========================== -->
 
             <form id="formProjet" hidden>
+<!-- =========================
+     DONNEUR DE MISSION
+========================== -->
 
+<label for="typeDonneurProjet">
+    Vous proposez cette mission en tant que *
+</label>
+
+<select id="typeDonneurProjet" required>
+    <option value="">-- Choisissez votre statut --</option>
+    <option value="particulier">Particulier</option>
+    <option value="organisation">Entreprise / Organisation</option>
+</select>
+
+<label for="nomDonneurProjet" id="labelNomDonneurProjet">
+    Nom du donneur de mission *
+</label>
+
+<input
+    type="text"
+    id="nomDonneurProjet"
+    maxlength="150"
+    placeholder="Votre nom ou celui de votre organisation"
+    required
+    aria-describedby="informationDonneurProjet"
+>
+
+<p id="informationDonneurProjet">
+    Ce nom sera affiché publiquement sur votre annonce.
+    Ne renseignez pas votre adresse e-mail ni votre numéro de téléphone.
+</p>
+<label for="telephoneDonneurProjet">
+    Téléphone (facultatif)
+</label>
+
+<input
+    type="tel"
+    id="telephoneDonneurProjet"
+    placeholder="Ex : +221 77 000 00 00"
+    maxlength="30"
+    autocomplete="tel"
+    aria-describedby="informationTelephoneProjet"
+>
+
+<p id="informationTelephoneProjet">
+    Votre numéro de téléphone reste confidentiel.
+    Il ne sera pas affiché publiquement sur votre annonce.
+</p>
 
                 <!-- TITRE -->
 

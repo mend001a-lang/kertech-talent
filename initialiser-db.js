@@ -1,3 +1,54 @@
+async function migrerTableProjets(db) {
+
+    const colonnes = await new Promise((resolve, reject) => {
+        db.all("PRAGMA table_info(projets)", (err, resultat) => {
+            if (err) return reject(err);
+            resolve(resultat);
+        });
+    });
+
+   const migrations = [
+    {
+        nom: "type_donneur",
+        sql: `ALTER TABLE projets
+              ADD COLUMN type_donneur TEXT
+              CHECK (type_donneur IN ('particulier', 'organisation'))`
+    },
+    {
+        nom: "nom_donneur",
+        sql: `ALTER TABLE projets
+              ADD COLUMN nom_donneur TEXT`
+    },
+    {
+        nom: "telephone_donneur",
+        sql: `ALTER TABLE projets
+              ADD COLUMN telephone_donneur TEXT`
+    }
+];
+
+    for (const migration of migrations) {
+
+        const colonneExiste = colonnes.some(
+            colonne => colonne.name === migration.nom
+        );
+
+        if (!colonneExiste) {
+
+            await new Promise((resolve, reject) => {
+                db.run(migration.sql, (err) => {
+                    if (err) return reject(err);
+                    resolve();
+                });
+            });
+
+            console.log("Colonne ajoutée :", migration.nom);
+        }
+    }
+
+    console.log("Structure des donneurs de mission vérifiée !");
+}
+
+
 function initialiserDatabase(db) {
     return new Promise((resolve, reject) => {
         db.serialize(() => {
@@ -27,25 +78,29 @@ function initialiserDatabase(db) {
                     return reject(err);
                 }
 
-               db.run(`
+              db.run(`
     CREATE TABLE IF NOT EXISTS projets (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         titre TEXT NOT NULL,
         categorie TEXT NOT NULL,
         statut TEXT NOT NULL,
         description TEXT,
-                budget REAL,
+        budget REAL,
         client_id INTEGER NOT NULL,
-localisation TEXT,
-debut_mission TEXT,
-date_precise TEXT,
+        localisation TEXT,
+        debut_mission TEXT,
+        date_precise TEXT,
+        type_donneur TEXT
+            CHECK (type_donneur IN ('particulier', 'organisation')),
+        nom_donneur TEXT,
+telephone_donneur TEXT,
 FOREIGN KEY (client_id) REFERENCES utilisateurs(id)
     )
 `, (err) => {
     if (err) {
         return reject(err);
     }
-                    db.run(`
+        db.run(`
                         CREATE TABLE IF NOT EXISTS candidatures (
                             id INTEGER PRIMARY KEY AUTOINCREMENT,
                             projet_id INTEGER NOT NULL,
@@ -74,8 +129,13 @@ db.run(`
     }
 
     console.log("Index UNIQUE des candidatures vérifié !");
-    console.log("Tables SQLite initialisées !");
-    resolve();
+
+migrerTableProjets(db)
+    .then(() => {
+        console.log("Tables SQLite initialisées !");
+        resolve();
+    })
+    .catch(reject);
 });
                     });
                 });

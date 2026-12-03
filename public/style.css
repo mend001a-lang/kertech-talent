@@ -1231,3 +1231,22 @@ header h1 {
     outline: 3px solid #00DF89;
     outline-offset: 3px;
 }
+/* =========================
+   DONNEUR DE MISSION
+========================== */
+
+.donneur-projet {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 8px 0 12px;
+    overflow-wrap: anywhere;
+}
+
+#informationDonneurProjet,
+#informationTelephoneProjet {
+    font-size: 13px;
+    color: #4B5563;
+    line-height: 1.5;
+    margin: 6px 0 16px;
+}
