@@ -48,10 +48,46 @@ db.run("PRAGMA foreign_keys = ON", (err) => {
 
 const PORT = process.env.PORT || 3000;
 
+
+
+
 // =====================================
 // CONFIGURATION DU SERVEUR
 // =====================================
+// =====================================
+// PROTECTION CSRF GLOBALE
+// =====================================
 
+app.use((req, res, next) => {
+
+    const methodesSensibles = [
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE"
+    ];
+
+    if (!methodesSensibles.includes(req.method)) {
+        return next();
+    }
+
+    const origineAutorisee = process.env.APP_ORIGIN;
+    const origineRequete = req.get("Origin");
+
+    if (!origineAutorisee) {
+        return res.status(500).json({
+            erreur: "Configuration de sécurité manquante."
+        });
+    }
+
+    if (origineRequete !== origineAutorisee) {
+        return res.status(403).json({
+            erreur: "Origine non autorisée."
+        });
+    }
+
+    next();
+});
 
 app.use(express.json());
 
@@ -86,21 +122,7 @@ app.use(session({
 
 app.post("/deconnexion", (req, res) => {
 
-     const origineAutorisee = process.env.APP_ORIGIN;
-    const origineRequete = req.get("Origin");
-
-    if (!origineAutorisee) {
-        return res.status(500).json({
-            erreur: "Configuration de sécurité manquante."
-        });
-    }
-
-    if (origineRequete !== origineAutorisee) {
-        return res.status(403).json({
-            erreur: "Origine non autorisée."
-        });
-    }
-
+    
     req.session.destroy((err) => {
         if (err) {
             console.error("Erreur de déconnexion :", err);
