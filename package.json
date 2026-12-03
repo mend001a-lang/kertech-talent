@@ -31,7 +31,10 @@
   "allowScripts": {
     "sqlite3@6.0.1": true
   },
-  "devDependencies": {
+   "devDependencies": {
     "node-gyp": "12.4.0"
+  },
+  "overrides": {
+    "tar": "8.0.2"
   }
 }
