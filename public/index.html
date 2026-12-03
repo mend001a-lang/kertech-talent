@@ -76,18 +76,21 @@
         et les talents freelances.
     </p>
 
-    <!-- Accéder à la liste des freelances -->
-    <a href="#freelances" class="cta">
-        Trouver un freelance
-    </a>
+    <div class="hero-actions">
 
-    <!-- Accéder à la création de compte -->
-    <a href="#inscription" class="cta">
-        Devenir freelance
-    </a>
+        <!-- Accéder à la liste des freelances -->
+        <a href="#freelances" class="cta">
+            Trouver un freelance
+        </a>
+
+        <!-- Accéder à la création de compte -->
+        <a href="#inscription" class="cta">
+            Devenir freelance
+        </a>
+
+    </div>
 
 </section>
-
 
         <!-- =========================
              SERVICES
@@ -333,25 +336,30 @@
             <h2>Projets disponibles</h2>
 
 
-            <!-- RECHERCHE -->
+          <div class="filtres-projets">
 
-            <label for="rechercheProjet">
-                Rechercher un projet :
-            </label>
+    <!-- RECHERCHE -->
+    <div class="champ-filtre-projet">
 
-            <input
-                type="search"
-                id="rechercheProjet"
-                placeholder="Rechercher par titre..."
-            >
+        <label for="rechercheProjet">
+            Rechercher un projet :
+        </label>
 
+        <input
+            type="search"
+            id="rechercheProjet"
+            placeholder="Rechercher par titre..."
+        >
 
-            <!-- FILTRE PAR CATÉGORIE -->
+    </div>
 
-            <label for="filtreCategorie">
-                Filtrer les projets :
-            </label>
+    
+    <!-- FILTRE PAR CATÉGORIE -->
+<div class="champ-filtre-projet">
 
+    <label for="filtreCategorie">
+        Filtrer les projets :
+    </label>
             <select id="filtreCategorie">
 
     <option value="tous">Tous les projets</option>
@@ -372,6 +380,9 @@
     <option value="Data et intelligence artificielle">Data et intelligence artificielle</option>
 
 </select>
+    </div>
+
+</div>
             <!-- CARTES DES PROJETS -->
 
            
