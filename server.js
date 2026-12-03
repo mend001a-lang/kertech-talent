@@ -294,67 +294,7 @@ app.put("/mon-profil", (req, res) => {
 
     const utilisateurId = req.session.userId;
 
-   // 2. Récupérer les informations
-const {
-    specialite,
-    competences,
-    presentation,
-    localisation,
-    telephone = "",
-    profil_public = 0
-} = req.body || {};
-
-    // 3. Vérifier les champs obligatoires
-    if (
-        typeof specialite !== "string" ||
-        specialite.trim() === "" ||
-        typeof competences !== "string" ||
-        competences.trim() === "" ||
-        typeof presentation !== "string" ||
-        presentation.trim() === "" ||
-        typeof localisation !== "string" ||
-        localisation.trim() === ""
-    ) {
-        return res.status(400).json({
-            erreur: "Veuillez renseigner tous les champs obligatoires."
-        });
-    }
-
-    // 4. Limiter la longueur des informations
-    if (
-        specialite.trim().length > 100 ||
-        competences.trim().length > 500 ||
-        presentation.trim().length > 1500 ||
-        localisation.trim().length > 100
-    ) {
-        return res.status(400).json({
-            erreur: "Un ou plusieurs champs sont trop longs."
-        });
-    }
-
-    // 5. Vérifier le téléphone facultatif
-    if (
-        typeof telephone !== "string" ||
-        (
-            telephone.trim() !== "" &&
-            !/^\+?[0-9]{7,15}$/.test(
-                telephone.replace(/\s/g, "")
-            )
-        )
-    ) {
-        return res.status(400).json({
-            erreur: "Numéro de téléphone invalide."
-        });
-    }
-
-// Vérifier la visibilité du profil
-if (profil_public !== 0 && profil_public !== 1) {
-    return res.status(400).json({
-        erreur: "Visibilité du profil invalide."
-    });
-}
-
-    // 6. Vérifier le rôle freelance
+    // 2. Vérifier le rôle freelance
     db.get(
         "SELECT role FROM utilisateurs WHERE id = ?",
         [utilisateurId],
@@ -372,27 +312,88 @@ if (profil_public !== 0 && profil_public !== 1) {
                 });
             }
 
-            const sql = `
-    INSERT INTO profils_freelances (
-        utilisateur_id,
-        specialite,
-        competences,
-        presentation,
-        localisation,
-        telephone,
-        profil_public
-    )
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+            // 3. Récupérer les informations
+            const {
+                specialite,
+                competences,
+                presentation,
+                localisation,
+                telephone = "",
+                profil_public = 0
+            } = req.body || {};
 
-    ON CONFLICT(utilisateur_id)
-    DO UPDATE SET
-        specialite = excluded.specialite,
-        competences = excluded.competences,
-        presentation = excluded.presentation,
-        localisation = excluded.localisation,
-        telephone = excluded.telephone,
-        profil_public = excluded.profil_public
-`;
+            // 4. Vérifier les champs obligatoires
+            if (
+                typeof specialite !== "string" ||
+                specialite.trim() === "" ||
+                typeof competences !== "string" ||
+                competences.trim() === "" ||
+                typeof presentation !== "string" ||
+                presentation.trim() === "" ||
+                typeof localisation !== "string" ||
+                localisation.trim() === ""
+            ) {
+                return res.status(400).json({
+                    erreur: "Veuillez renseigner tous les champs obligatoires."
+                });
+            }
+
+            // 5. Limiter la longueur des informations
+            if (
+                specialite.trim().length > 100 ||
+                competences.trim().length > 500 ||
+                presentation.trim().length > 1500 ||
+                localisation.trim().length > 100
+            ) {
+                return res.status(400).json({
+                    erreur: "Un ou plusieurs champs sont trop longs."
+                });
+            }
+
+            // 6. Vérifier le téléphone facultatif
+            if (
+                typeof telephone !== "string" ||
+                (
+                    telephone.trim() !== "" &&
+                    !/^\+?[0-9]{7,15}$/.test(
+                        telephone.replace(/\s/g, "")
+                    )
+                )
+            ) {
+                return res.status(400).json({
+                    erreur: "Numéro de téléphone invalide."
+                });
+            }
+
+            // 7. Vérifier la visibilité du profil
+            if (profil_public !== 0 && profil_public !== 1) {
+                return res.status(400).json({
+                    erreur: "Visibilité du profil invalide."
+                });
+            }
+
+            // 8. Enregistrer ou modifier le profil
+            const sql = `
+                INSERT INTO profils_freelances (
+                    utilisateur_id,
+                    specialite,
+                    competences,
+                    presentation,
+                    localisation,
+                    telephone,
+                    profil_public
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+
+                ON CONFLICT(utilisateur_id)
+                DO UPDATE SET
+                    specialite = excluded.specialite,
+                    competences = excluded.competences,
+                    presentation = excluded.presentation,
+                    localisation = excluded.localisation,
+                    telephone = excluded.telephone,
+                    profil_public = excluded.profil_public
+            `;
 
             db.run(
                 sql,
@@ -405,7 +406,7 @@ if (profil_public !== 0 && profil_public !== 1) {
                     telephone.replace(/\s/g, "") || null,
                     profil_public
                 ],
-                function(err) {
+                function (err) {
 
                     if (err) {
                         console.error(
@@ -1035,21 +1036,7 @@ app.post("/candidatures", (req, res) => {
         });
     }
 
-    // 2. Récupérer et valider les données
-    const { projet_id, message } = req.body || {};
-
-    if (
-        !Number.isSafeInteger(projet_id) ||
-        projet_id <= 0 ||
-        typeof message !== "string" ||
-        message.trim() === ""
-    ) {
-        return res.status(400).json({
-            erreur: "Projet ou message invalide."
-        });
-    }
-
-    // 3. Vérifier le rôle freelance
+    // 2. Vérifier le rôle freelance
     db.get(
         "SELECT role FROM utilisateurs WHERE id = ?",
         [req.session.userId],
@@ -1069,6 +1056,20 @@ app.post("/candidatures", (req, res) => {
                 });
             }
 
+            // 3. Récupérer et valider les données
+            const { projet_id, message } = req.body || {};
+
+            if (
+                !Number.isSafeInteger(projet_id) ||
+                projet_id <= 0 ||
+                typeof message !== "string" ||
+                message.trim() === ""
+            ) {
+                return res.status(400).json({
+                    erreur: "Projet ou message invalide."
+                });
+            }
+
             // 4. Vérifier que le projet est ouvert
             db.get(
                 "SELECT id, statut FROM projets WHERE id = ?",
@@ -1083,10 +1084,10 @@ app.post("/candidatures", (req, res) => {
                         });
                     }
 
+                    console.log("Vérification du projet :", {
+                        autorise: Boolean(projet)
+                    });
 
-                   console.log("Vérification du projet :", {
-    autorise: Boolean(projet)
-});
                     if (!projet) {
                         return res.status(404).json({
                             erreur: "Projet introuvable."
@@ -1102,57 +1103,63 @@ app.post("/candidatures", (req, res) => {
                         });
                     }
 
-                  // 5. Vérifier si le freelance a déjà postulé
-db.get(
-    `SELECT id FROM candidatures
-     WHERE projet_id = ? AND freelance_id = ?
-     LIMIT 1`,
-    [projet_id, req.session.userId],
-    (err, candidatureExistante) => {
+                    // 5. Vérifier si le freelance a déjà postulé
+                    db.get(
+                        `SELECT id FROM candidatures
+                         WHERE projet_id = ? AND freelance_id = ?
+                         LIMIT 1`,
+                        [projet_id, req.session.userId],
+                        (err, candidatureExistante) => {
 
-        if (err) {
-            console.error("Erreur vérification candidature :", err.message);
+                            if (err) {
+                                console.error(
+                                    "Erreur vérification candidature :",
+                                    err.message
+                                );
 
-            return res.status(500).json({
-                erreur: "Erreur lors de la vérification de la candidature."
-            });
-        }
+                                return res.status(500).json({
+                                    erreur: "Erreur lors de la vérification de la candidature."
+                                });
+                            }
 
-        if (candidatureExistante) {
-            return res.status(409).json({
-                erreur: "Vous avez déjà postulé à ce projet."
-            });
-        }
+                            if (candidatureExistante) {
+                                return res.status(409).json({
+                                    erreur: "Vous avez déjà postulé à ce projet."
+                                });
+                            }
 
-        // 6. Enregistrer la candidature
-        db.run(
-            `INSERT INTO candidatures
-             (projet_id, freelance_id, message, statut)
-             VALUES (?, ?, ?, ?)`,
-            [
-                projet_id,
-                req.session.userId,
-                message.trim(),
-                "En attente"
-            ],
-            function (err) {
+                            // 6. Enregistrer la candidature
+                            db.run(
+                                `INSERT INTO candidatures
+                                 (projet_id, freelance_id, message, statut)
+                                 VALUES (?, ?, ?, ?)`,
+                                [
+                                    projet_id,
+                                    req.session.userId,
+                                    message.trim(),
+                                    "En attente"
+                                ],
+                                function (err) {
 
-                if (err) {
-                    console.error("Erreur candidature :", err.message);
+                                    if (err) {
+                                        console.error(
+                                            "Erreur candidature :",
+                                            err.message
+                                        );
 
-                    return res.status(500).json({
-                        erreur: "Impossible d'enregistrer la candidature."
-                    });
-                }
+                                        return res.status(500).json({
+                                            erreur: "Impossible d'enregistrer la candidature."
+                                        });
+                                    }
 
-                return res.status(201).json({
-                    message: "Candidature envoyée avec succès !",
-                    id: this.lastID
-                });
-            }
-        );
-    }
-);
+                                    return res.status(201).json({
+                                        message: "Candidature envoyée avec succès !",
+                                        id: this.lastID
+                                    });
+                                }
+                            );
+                        }
+                    );
                 }
             );
         }
