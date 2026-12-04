@@ -525,6 +525,11 @@ app.post("/inscription", async (req, res) => {
             erreur: "Le mot de passe doit contenir au moins 12 caractères."
         });
     }
+    if (Buffer.byteLength(mot_de_passe, "utf8") > 72) {
+    return res.status(400).json({
+        erreur: "Le mot de passe ne doit pas dépasser 72 octets."
+    });
+}
 
     try {
         const motDePasseHash = await bcrypt.hash(mot_de_passe, 12);
@@ -603,7 +608,11 @@ app.post("/connexion", limiteurConnexion, (req, res) => {
             erreur: "Email et mot de passe obligatoires."
         });
     }
-
+if (Buffer.byteLength(mot_de_passe, "utf8") > 72) {
+    return res.status(400).json({
+        erreur: "Le mot de passe ne doit pas dépasser 72 octets."
+    });
+}
     const sql = "SELECT * FROM utilisateurs WHERE email = ?";
 
     db.get(
