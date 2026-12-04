@@ -491,8 +491,18 @@ app.get("/freelances", (req, res) => {
 // =====================================
 // INSCRIPTION
 // =====================================
+const limiteurInscription = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        erreur: "Trop de tentatives d'inscription. Réessayez dans une heure."
+    }
+});
 
-app.post("/inscription", async (req, res) => {
+
+app.post("/inscription", limiteurInscription, async (req, res) => {
     const { nom, email, mot_de_passe, role } = req.body || {};
 
     if (
@@ -779,8 +789,18 @@ app.get("/projets", (req, res) => {
 // =====================================
 // PUBLIER UN PROJET (CLIENT)
 // =====================================
+const limiteurPublication = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        erreur: "Trop de tentatives de publication. Réessayez dans une heure."
+    }
+});
 
-app.post("/projets", (req, res) => {
+
+app.post("/projets", limiteurPublication, (req, res) => {
 
     // 1. Vérifier la connexion
     if (!req.session.userId) {
@@ -1057,8 +1077,18 @@ telephoneDonneurNormalise
 // =====================================
 // ENVOYER UNE CANDIDATURE (FREELANCE)
 // =====================================
+const limiteurCandidatures = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 30,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        erreur: "Trop de tentatives de candidature. Réessayez dans une heure."
+    }
+});
 
-app.post("/candidatures", (req, res) => {
+
+app.post("/candidatures", limiteurCandidatures, (req, res) => {
 
     // 1. Vérifier la connexion
     if (!req.session.userId) {
