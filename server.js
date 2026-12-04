@@ -799,6 +799,135 @@ app.get("/projets", (req, res) => {
 // =====================================
 // PUBLIER UN PROJET (CLIENT)
 // =====================================
+// ==================================================
+// FORMULAIRE DE CONTACT KTT
+// ==================================================
+
+const limiteurContact = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        erreur: "Trop de tentatives. Réessayez dans une heure."
+    }
+});
+
+app.post("/contact", limiteurContact, async (req, res) => {
+
+    const { nom, email, message } = req.body || {};
+
+    // Vérifier les types des données
+    if (
+        typeof nom !== "string" ||
+        typeof email !== "string" ||
+        typeof message !== "string"
+    ) {
+        return res.status(400).json({
+            erreur: "Veuillez renseigner tous les champs."
+        });
+    }
+
+    const nomContact = nom.trim();
+    const emailContact = email.trim();
+    const messageContact = message.trim();
+
+    // Vérifier le nom
+    if (!nomContact || nomContact.length > 100) {
+        return res.status(400).json({
+            erreur: "Veuillez saisir un nom valide."
+        });
+    }
+
+    // Vérifier l'adresse email
+    const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (
+        emailContact.length > 254 ||
+        !regexEmail.test(emailContact)
+    ) {
+        return res.status(400).json({
+            erreur: "Veuillez saisir une adresse email valide."
+        });
+    }
+
+    // Vérifier le message
+    if (!messageContact || messageContact.length > 3000) {
+        return res.status(400).json({
+            erreur: "Votre message doit contenir entre 1 et 3000 caractères."
+        });
+    }
+
+    // Vérifier la configuration Brevo
+    if (
+        !process.env.BREVO_API_KEY ||
+        !process.env.CONTACT_EMAIL ||
+        !process.env.CONTACT_NAME
+    ) {
+        return res.status(503).json({
+            erreur: "Le service de contact est temporairement indisponible."
+        });
+    }
+
+    try {
+
+        const reponse = await fetch(
+            "https://api.brevo.com/v3/smtp/email",
+            {
+                method: "POST",
+                headers: {
+                    "accept": "application/json",
+                    "content-type": "application/json",
+                    "api-key": process.env.BREVO_API_KEY
+                },
+                body: JSON.stringify({
+                    sender: {
+                        name: process.env.CONTACT_NAME,
+                        email: process.env.CONTACT_EMAIL
+                    },
+                    to: [
+                        {
+                            email: process.env.CONTACT_EMAIL
+                        }
+                    ],
+                    replyTo: {
+                        email: emailContact
+                    },
+                    subject: "Nouveau message de contact KTT",
+                    textContent:
+                        `Nom : ${nomContact}\n` +
+                        `Email : ${emailContact}\n\n` +
+                        `Message :\n${messageContact}`
+                }),
+                signal: AbortSignal.timeout(15000)
+            }
+        );
+
+        if (!reponse.ok) {
+            console.error(
+                "Erreur Brevo :",
+                reponse.status
+            );
+
+            return res.status(502).json({
+                erreur: "Impossible d'envoyer votre message actuellement."
+            });
+        }
+
+        return res.status(200).json({
+            message: "Votre message a bien été envoyé !"
+        });
+
+    } catch (erreur) {
+
+        console.error("Échec du service de contact.");
+
+        return res.status(503).json({
+            erreur: "Le service de contact est temporairement indisponible."
+        });
+    }
+});
+
 const limiteurPublication = rateLimit({
     windowMs: 60 * 60 * 1000,
     limit: 10,

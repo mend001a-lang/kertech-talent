@@ -1663,110 +1663,133 @@ activerCandidature(
 
     });
 
-
 // ==================================================
 // FORMULAIRE DE CONTACT PRINCIPAL
 // ==================================================
+formulaire.addEventListener("submit", async function(event) {
 
-formulaire.addEventListener(
-    "submit",
-    function(event) {
+    event.preventDefault();
 
-        event.preventDefault();
+    const nomUtilisateur = nom.value.trim();
+    const emailUtilisateur = email.value.trim();
+    const messageUtilisateur = message.value.trim();
 
+    const boutonEnvoyer =
+        formulaire.querySelector('button[type="submit"]');
 
-        const nomUtilisateur =
-            nom.value;
+    // Fonction d'affichage des messages
+    function afficherMessage(texte, type) {
+        messageErreur.textContent = texte;
+        messageErreur.classList.remove("erreur", "succes");
+        messageErreur.classList.add(type);
+    }
 
-        const emailUtilisateur =
-            email.value;
-
-        const messageUtilisateur =
-            message.value;
-
-
-        if (
-            nomUtilisateur.trim() === ""
-        ) {
-
-            messageErreur.textContent =
-                "Veuillez saisir votre nom.";
-
-            messageErreur.classList.remove(
-                "succes"
-            );
-
-            messageErreur.classList.add(
-                "erreur"
-            );
-
-            return;
-        }
-        if (
-            emailUtilisateur.trim() === ""
-        ) {
-            messageErreur.textContent =
-                "Veuillez saisir votre email.";
-
-            messageErreur.classList.remove(
-                "succes"
-            );
-            messageErreur.classList.add(
-                "erreur"
-            );
-            return;
-        }
-        if (
-            messageUtilisateur.trim() === ""
-        ) {
-            messageErreur.textContent =
-                "Veuillez saisir votre message.";
-
-            messageErreur.classList.remove(
-                "succes"
-            );
-
-            messageErreur.classList.add(
-                "erreur"
-            );
-            return;
-        }
-        if (
-            !emailUtilisateur.includes("@")
-        ) {
-
-            messageErreur.textContent =
-                "Veuillez saisir une adresse email valide.";
-
-            messageErreur.classList.remove(
-                "succes"
-            );
-
-            messageErreur.classList.add(
-                "erreur"
-            );
-
-            return;
-        }
-
-
-        messageErreur.classList.remove(
+    // Validation du nom
+    if (!nomUtilisateur || nomUtilisateur.length > 100) {
+        afficherMessage(
+            "Veuillez saisir un nom valide.",
             "erreur"
         );
+        return;
+    }
 
-        messageErreur.classList.add(
+    // Validation de l'email
+    const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (
+        emailUtilisateur.length > 254 ||
+        !regexEmail.test(emailUtilisateur)
+    ) {
+        afficherMessage(
+            "Veuillez saisir une adresse email valide.",
+            "erreur"
+        );
+        return;
+    }
+
+    // Validation du message
+    if (!messageUtilisateur || messageUtilisateur.length > 3000) {
+        afficherMessage(
+            "Votre message doit contenir entre 1 et 3000 caractères.",
+            "erreur"
+        );
+        return;
+    }
+
+    // Empêcher les envois multiples
+    if (formulaire.dataset.envoiEnCours === "true") {
+        return;
+    }
+
+    formulaire.dataset.envoiEnCours = "true";
+
+    if (boutonEnvoyer) {
+        boutonEnvoyer.disabled = true;
+    }
+
+    messageErreur.classList.remove("erreur", "succes");
+    messageErreur.textContent = "Envoi en cours...";
+
+    try {
+
+        const reponse = await fetch("/contact", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                nom: nomUtilisateur,
+                email: emailUtilisateur,
+                message: messageUtilisateur
+            })
+        });
+
+        const resultat = await reponse.json();
+
+        if (!reponse.ok) {
+            afficherMessage(
+                resultat.erreur || "Impossible d'envoyer votre message.",
+                "erreur"
+            );
+            return;
+        }
+
+                afficherMessage(
+            resultat.message,
             "succes"
         );
 
-        messageErreur.textContent =
-            "Votre message a bien été envoyé !";
-
-
         formulaire.reset();
+
+        // Effacer le message de réussite après 5 secondes
+        setTimeout(() => {
+
+            if (
+                messageErreur.classList.contains("succes") &&
+                messageErreur.textContent === resultat.message
+            ) {
+                messageErreur.textContent = "";
+                messageErreur.classList.remove("succes");
+            }
+
+        }, 5000);
+
+    } catch (erreur) {
+
+        afficherMessage(
+            "Impossible de contacter le serveur. Veuillez réessayer.",
+            "erreur"
+        );
+
+    } finally {
+
+        formulaire.dataset.envoiEnCours = "false";
+
+        if (boutonEnvoyer) {
+            boutonEnvoyer.disabled = false;
+        }
     }
-);
-
-
+});
 // ==================================================
 // OUVERTURE DU FORMULAIRE PROJET
 // ==================================================
