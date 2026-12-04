@@ -1250,3 +1250,286 @@ header h1 {
     line-height: 1.5;
     margin: 6px 0 16px;
 }
+/* ==================================================
+   PAGES JURIDIQUES - KËRTECH TALENT
+================================================== */
+
+.header-juridique {
+    background-color: #1F2937;
+    padding: 22px;
+    text-align: center;
+}
+
+.header-juridique a {
+    color: #00DF89;
+    font-size: 24px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.page-juridique {
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 40px;
+    background-color: #FFFFFF;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+    color: #1F2937;
+    line-height: 1.8;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+.page-juridique h1 {
+    font-size: 32px;
+    color: #1F2937;
+    border-bottom: 3px solid #00DF89;
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+}
+
+.page-juridique section {
+    margin: 30px 0;
+    padding: 0;
+}
+
+.page-juridique h2 {
+    font-size: 21px;
+    color: #1F2937;
+    margin-bottom: 15px;
+}
+
+.page-juridique p {
+    margin-bottom: 15px;
+}
+
+.page-juridique ul {
+    padding-left: 25px;
+    margin-bottom: 20px;
+    list-style-type: disc;
+}
+
+.page-juridique li {
+    margin-bottom: 8px;
+}
+
+.page-juridique a {
+    color: #047857;
+    text-decoration: underline;
+}
+
+.page-juridique a:hover {
+    color: #065F46;
+}
+
+.page-juridique .retour-accueil {
+    display: inline-block;
+    background-color: #00DF89;
+    color: #1F2937;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    text-decoration: none;
+    margin-top: 20px;
+    transition: background-color 0.3s;
+}
+
+.page-juridique .retour-accueil:hover {
+    background-color: #00C77A;
+}
+
+.footer-juridique {
+    background-color: #1F2937;
+    color: #FFFFFF;
+    text-align: center;
+    padding: 25px 15px;
+    margin-top: 40px;
+}
+
+/* Responsive des pages juridiques */
+
+@media (max-width: 768px) {
+
+    .page-juridique {
+        margin: 20px 12px;
+        padding: 20px;
+    }
+
+    .page-juridique h1 {
+        font-size: 26px;
+    }
+
+    .page-juridique h2 {
+        font-size: 19px;
+    }
+
+    .page-juridique .retour-accueil {
+        display: block;
+        text-align: center;
+    }
+
+    .header-juridique a {
+        font-size: 22px;
+    }
+}
+/* =========================
+   EXEMPLES DE MISSIONS
+========================== */
+
+.missions-demo {
+    max-width: 1100px;
+    margin: 50px auto;
+    padding: 30px 20px;
+    box-sizing: border-box;
+}
+
+.missions-demo h2 {
+    text-align: center;
+    color: #1F2937;
+    margin-bottom: 15px;
+}
+
+.intro-demo {
+    text-align: center;
+    color: #4B5563;
+    margin-bottom: 30px;
+}
+
+.grille-demo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 25px;
+}
+
+.carte-demo {
+    background-color: #FFFFFF;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #E5E7EB;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+    text-align: left;
+}
+
+.carte-demo h3 {
+    color: #1F2937;
+    margin: 15px 0;
+}
+
+.carte-demo p {
+    margin: 12px 0;
+    line-height: 1.6;
+}
+
+.categorie-demo {
+    display: inline-block;
+    background-color: #F3F4F6;
+    color: #374151;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.budget-demo {
+    color: #047857;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.statut-demo {
+    display: inline-block;
+    background-color: #D1FAE5;
+    color: #065F46;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.carte-demo .mention-demo {
+    color: #6B7280;
+    font-size: 13px;
+    font-style: italic;
+}
+
+.avertissement-demo {
+    text-align: center;
+    color: #6B7280;
+    font-size: 13px;
+    margin-top: 25px;
+}
+
+/* RESPONSIVE MOBILE */
+
+@media (max-width: 768px) {
+
+    .missions-demo {
+        margin: 25px auto;
+        padding: 20px 15px;
+    }
+
+    .grille-demo {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .carte-demo {
+        padding: 20px;
+    }
+
+}
+/* =========================
+   CONTACT WHATSAPP
+========================== */
+
+.contact-whatsapp {
+    text-align: center;
+    margin-top: 30px;
+    padding: 20px 10px;
+}
+
+.contact-whatsapp p {
+    color: #4B5563;
+    margin-bottom: 15px;
+}
+
+.btn-whatsapp {
+    display: inline-block;
+    background-color: #128C7E;
+    color: #FFFFFF;
+    padding: 14px 25px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    transition: background-color 0.3s;
+    box-sizing: border-box;
+}
+
+.btn-whatsapp:hover {
+    background-color: #075E54;
+    color: #FFFFFF;
+}
+
+@media (max-width: 768px) {
+
+    .btn-whatsapp {
+        display: block;
+        width: 100%;
+        font-size: 16px;
+    }
+
+}
+/* INFORMATION JURIDIQUE - INSCRIPTION */
+
+.information-juridique {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #4B5563;
+    margin: 15px 0;
+}
+
+.information-juridique a {
+    color: #047857;
+    font-weight: 600;
+    text-decoration: underline;
+}
