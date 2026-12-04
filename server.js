@@ -46,6 +46,12 @@ db.run("PRAGMA foreign_keys = ON", (err) => {
     });
 });
 
+// Empêcher la mise en cache des réponses dynamiques
+app.use((req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+});
+
 const PORT = process.env.PORT || 3000;
 
 
@@ -623,7 +629,11 @@ if (Buffer.byteLength(mot_de_passe, "utf8") > 72) {
         erreur: "Le mot de passe ne doit pas dépasser 72 octets."
     });
 }
-    const sql = "SELECT * FROM utilisateurs WHERE email = ?";
+    const sql = `
+    SELECT id, nom, role, mot_de_passe
+    FROM utilisateurs
+    WHERE email = ?
+`;
 
     db.get(
         sql,
@@ -1361,18 +1371,18 @@ app.get("/mes-candidatures", (req, res) => {
 
             // 3. Récupérer uniquement ses candidatures
             const sql = `
-                SELECT
-                    c.id,
-                    c.projet_id,
-                    c.message,
-                    c.statut,
-                    c.date_candidature,
-                    p.titre AS projet_titre
-                FROM candidatures AS c
-                JOIN projets AS p ON c.projet_id = p.id
-                WHERE c.freelance_id = ?
-                ORDER BY c.date_candidature DESC, c.id DESC
-            `;
+    SELECT
+        c.id,
+        c.projet_id,
+        c.message,
+        c.statut,
+        c.date_candidature,
+        p.titre AS projet_titre
+    FROM candidatures AS c
+    JOIN projets AS p ON c.projet_id = p.id
+    WHERE c.freelance_id = ?
+    ORDER BY c.date_candidature DESC, c.id DESC
+`;
 
             db.all(sql, [req.session.userId], (err, candidatures) => {
 
@@ -2138,7 +2148,12 @@ app.get("/client/candidatures", (req, res) => {
             // 3. Récupérer les candidatures reçues
             const sql = `
                 SELECT
-                    c.*,
+                c.id,
+                c.projet_id,
+                c.freelance_id,
+                c.message,
+                c.statut,
+                c.date_candidature,
                     p.titre AS projet_titre
                 FROM candidatures AS c
                 INNER JOIN projets AS p
