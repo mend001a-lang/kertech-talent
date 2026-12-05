@@ -507,6 +507,72 @@ const limiteurInscription = rateLimit({
     }
 });
 
+// =====================================
+// NOTIFICATIONS ADMINISTRATEUR KTT
+// =====================================
+
+async function envoyerNotificationAdmin(sujet, message) {
+
+    try {
+
+        const apiKey = process.env.BREVO_API_KEY;
+        const email = process.env.CONTACT_EMAIL;
+        const nom = process.env.CONTACT_NAME || "KërTech Talent";
+
+        if (!apiKey || !email) {
+            console.warn("Notification KTT : configuration manquante.");
+            return false;
+        }
+
+        const reponse = await fetch(
+            "https://api.brevo.com/v3/smtp/email",
+            {
+                method: "POST",
+
+                headers: {
+                    "accept": "application/json",
+                    "content-type": "application/json",
+                    "api-key": apiKey
+                },
+
+                body: JSON.stringify({
+                    sender: {
+                        name: nom,
+                        email: email
+                    },
+
+                    to: [
+                        { email: email }
+                    ],
+
+                    subject: sujet,
+                    textContent: message
+                }),
+
+                signal: AbortSignal.timeout(15000)
+            }
+        );
+
+        if (!reponse.ok) {
+            console.error(
+                "Erreur notification KTT :",
+                reponse.status
+            );
+
+            return false;
+        }
+
+        console.log("Notification KTT envoyée avec succès.");
+
+        return true;
+
+    } catch (err) {
+
+        console.error("Erreur notification KTT :", err.message);
+
+        return false;
+    }
+}
 
 app.post("/inscription", limiteurInscription, async (req, res) => {
     const { nom, email, mot_de_passe, role } = req.body || {};
@@ -579,10 +645,29 @@ app.post("/inscription", limiteurInscription, async (req, res) => {
                     });
                 }
 
-                return res.status(201).json({
-                    message: "Compte créé avec succès !",
-                    id: this.lastID
-                });
+               const utilisateurId = this.lastID;
+
+const typeProfil = role === "freelance"
+    ? "Freelance"
+    : "Donneur de missions";
+
+res.status(201).json({
+    message: "Compte créé avec succès !",
+    id: utilisateurId
+});
+
+void envoyerNotificationAdmin(
+    "🎉 KTT - Nouvelle inscription",
+    `Un nouvel utilisateur vient de rejoindre KërTech Talent.
+
+Identifiant : ${utilisateurId}
+Type de profil : ${typeProfil}
+Date : ${new Date().toISOString()}
+
+KërTech Talent - Notification automatique`
+);
+
+return;
             }
         );
     } catch (err) {
