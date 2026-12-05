@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="robots" content="noindex, nofollow">
+
+    <title>Administration - KërTech Talent</title>
+
+    <link rel="stylesheet" href="admin.css">
+
+    <script src="admin.js" defer></script>
+</head>
+
+<body>
+
+    <header class="header-admin">
+
+        <a href="/" class="logo-admin">
+            KërTech Talent
+        </a>
+
+        <span>Espace administration</span>
+
+    </header>
+
+    <main class="conteneur-admin">
+
+        <!-- CONNEXION ADMINISTRATEUR -->
+
+        <section id="connexionAdmin" class="connexion-admin" hidden>
+
+            <h1>Connexion administrateur</h1>
+
+            <p>Accès réservé à l'administration de KTT.</p>
+
+            <form id="formConnexionAdmin">
+
+                <label for="emailAdmin">
+                    Adresse email
+                </label>
+
+                <input
+                    type="email"
+                    id="emailAdmin"
+                    autocomplete="username"
+                    maxlength="254"
+                    required
+                >
+
+                <label for="motDePasseAdmin">
+                    Mot de passe
+                </label>
+
+                <input
+                    type="password"
+                    id="motDePasseAdmin"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <button type="submit" id="btnConnexionAdmin">
+                    Se connecter
+                </button>
+
+                <p id="messageConnexionAdmin" role="status"></p>
+
+            </form>
+
+        </section>
+
+
+        <!-- TABLEAU DE BORD ADMINISTRATEUR -->
+
+        <section id="dashboardAdmin" hidden>
+
+            <div class="entete-dashboard">
+
+                <div>
+
+                    <h1>Tableau de bord</h1>
+
+                    <p>
+                        Suivez l'activité de KërTech Talent.
+                    </p>
+
+                </div>
+
+                <button id="btnDeconnexionAdmin" type="button">
+                    Se déconnecter
+                </button>
+
+            </div>
+
+
+            <!-- STATISTIQUES GENERALES -->
+
+            <div class="grille-statistiques">
+
+                <article class="carte-statistique">
+                    <h2>Utilisateurs inscrits</h2>
+                    <p id="totalUtilisateurs">—</p>
+                </article>
+
+                <article class="carte-statistique">
+                    <h2>Freelances</h2>
+                    <p id="totalFreelances">—</p>
+                </article>
+
+                <article class="carte-statistique">
+                    <h2>Donneurs de missions</h2>
+                    <p id="totalClients">—</p>
+                </article>
+
+                <article class="carte-statistique">
+                    <h2>Profils publics</h2>
+                    <p id="profilsPublics">—</p>
+                </article>
+
+                <article class="carte-statistique">
+                    <h2>Missions publiées</h2>
+                    <p id="totalMissions">—</p>
+                </article>
+
+                <article class="carte-statistique">
+                    <h2>Candidatures reçues</h2>
+                    <p id="totalCandidatures">—</p>
+                </article>
+
+                <article class="carte-statistique">
+                    <h2>Missions en cours</h2>
+                    <p id="missionsEnCours">—</p>
+                </article>
+
+                <article class="carte-statistique">
+                    <h2>Missions terminées</h2>
+                    <p id="missionsTerminees">—</p>
+                </article>
+
+            </div>
+
+
+            <!-- ACTUALISATION DES STATISTIQUES -->
+
+            <div class="actions-admin">
+
+                <button id="btnActualiserAdmin" type="button">
+                    Actualiser les statistiques
+                </button>
+
+                <p id="derniereActualisation"></p>
+
+                <p id="messageAdmin" role="status"></p>
+
+            </div>
+
+        </section>
+
+        <p id="etatInitialAdmin" role="status">
+            Vérification de la session...
+        </p>
+
+    </main>
+
+    <footer class="footer-admin">
+
+        <p>
+            © 2026 KërTech Talent — Administration
+        </p>
+
+    </footer>
+
+</body>
+
+</html>

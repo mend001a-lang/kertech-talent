@@ -120,6 +120,214 @@ app.use(session({
     }
 }));
 
+// =====================================
+// AUTHENTIFICATION ADMINISTRATEUR
+// =====================================
+
+const limiteurConnexionAdmin = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        erreur: "Trop de tentatives. Réessayez dans 15 minutes."
+    }
+});
+
+app.post("/admin/connexion", limiteurConnexionAdmin, async (req, res) => {
+
+    const { email, mot_de_passe } = req.body || {};
+
+    const emailAdmin = process.env.ADMIN_EMAIL;
+    const hashAdmin = process.env.ADMIN_PASSWORD_HASH;
+
+    if (!emailAdmin || !hashAdmin) {
+        return res.status(503).json({
+            erreur: "Service administrateur indisponible."
+        });
+    }
+
+    if (
+        typeof email !== "string" ||
+        typeof mot_de_passe !== "string" ||
+        !email.trim() ||
+        !mot_de_passe ||
+        email.length > 254 ||
+        Buffer.byteLength(mot_de_passe, "utf8") > 72
+    ) {
+        return res.status(400).json({
+            erreur: "Identifiants invalides."
+        });
+    }
+
+    try {
+
+        const motDePasseValide = await bcrypt.compare(
+            mot_de_passe,
+            hashAdmin
+        );
+
+        if (
+            email.trim().toLowerCase() !== emailAdmin.trim().toLowerCase() ||
+            !motDePasseValide
+        ) {
+            return res.status(401).json({
+                erreur: "Identifiants incorrects."
+            });
+        }
+
+        req.session.regenerate((err) => {
+
+            if (err) {
+                return res.status(500).json({
+                    erreur: "Impossible de créer la session."
+                });
+            }
+
+            req.session.admin = true;
+
+         req.session.adminExpireA = Date.now() + 60 * 60 * 1000;
+
+            req.session.cookie.maxAge = 60 * 60 * 1000;
+
+            req.session.save((err) => {
+
+                if (err) {
+                    return res.status(500).json({
+                        erreur: "Impossible d'enregistrer la session."
+                    });
+                }
+
+                return res.status(200).json({
+                    message: "Connexion administrateur réussie."
+                });
+
+            });
+
+        });
+
+    } catch (err) {
+
+        console.error("Erreur connexion administrateur :", err.message);
+
+        return res.status(500).json({
+            erreur: "Erreur interne du serveur."
+        });
+    }
+});
+
+// =====================================
+// PROTECTION DES ROUTES ADMINISTRATEUR
+// =====================================
+
+function verifierAdmin(req, res, next) {
+
+    if (
+        !req.session ||
+        req.session.admin !== true ||
+        !Number.isFinite(req.session.adminExpireA) ||
+        Date.now() >= req.session.adminExpireA
+    ) {
+        return res.status(401).json({
+            erreur: "Authentification administrateur requise."
+        });
+    }
+
+    next();
+}
+
+// =====================================
+// VERIFICATION SESSION ADMINISTRATEUR
+// =====================================
+
+app.get("/admin/session", verifierAdmin, (req, res) => {
+
+    return res.status(200).json({
+        connecte: true,
+        admin: true
+    });
+});
+
+// =====================================
+// DECONNEXION ADMINISTRATEUR
+// =====================================
+
+app.post("/admin/deconnexion", verifierAdmin, (req, res) => {
+
+    req.session.destroy((err) => {
+
+        if (err) {
+            return res.status(500).json({
+                erreur: "Impossible de se déconnecter."
+            });
+        }
+
+        res.clearCookie("kertech.sid", {
+            path: "/"
+        });
+
+        return res.status(200).json({
+            message: "Déconnexion administrateur réussie."
+        });
+    });
+});
+
+// =====================================
+// STATISTIQUES ADMINISTRATEUR
+// =====================================
+
+app.get("/admin/statistiques", verifierAdmin, (req, res) => {
+
+    const sql = `
+        SELECT
+
+            (SELECT COUNT(*)
+             FROM utilisateurs) AS totalUtilisateurs,
+
+            (SELECT COUNT(*)
+             FROM utilisateurs
+             WHERE role = 'freelance') AS totalFreelances,
+
+            (SELECT COUNT(*)
+             FROM utilisateurs
+             WHERE role = 'client') AS totalClients,
+
+            (SELECT COUNT(*)
+             FROM profils_freelances
+             WHERE profil_public = 1) AS profilsPublics,
+
+            (SELECT COUNT(*)
+             FROM projets) AS totalMissions,
+
+            (SELECT COUNT(*)
+             FROM candidatures) AS totalCandidatures,
+
+            (SELECT COUNT(*)
+ FROM projets
+ WHERE LOWER(TRIM(statut)) = 'en cours') AS missionsEnCours,
+
+(SELECT COUNT(*)
+ FROM projets
+ WHERE LOWER(TRIM(statut)) = 'terminé') AS missionsTerminees
+    `;
+
+    db.get(sql, [], (err, statistiques) => {
+
+        if (err) {
+
+            console.error(
+                "Erreur statistiques administrateur :",
+                err.message
+            );
+
+            return res.status(500).json({
+                erreur: "Impossible de récupérer les statistiques."
+            });
+        }
+
+        return res.status(200).json(statistiques);
+    });
+});
    
 /* =====================================
    DECONNEXION UTILISATEUR

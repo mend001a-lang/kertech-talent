@@ -1,0 +1,338 @@
+/* =====================================
+   VARIABLES ET STYLES GENERAUX
+===================================== */
+
+:root {
+    --vert: #00DF89;
+    --bleu-sombre: #1F2937;
+    --fond: #F9FAFB;
+    --blanc: #FFFFFF;
+    --gris: #6B7280;
+    --bordure: #E5E7EB;
+    --succes: #047857;
+    --erreur: #B91C1C;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    font-family: Inter, Arial, sans-serif;
+    background: var(--fond);
+    color: var(--bleu-sombre);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+
+/* =====================================
+   HEADER ADMINISTRATEUR
+===================================== */
+
+.header-admin {
+    background: var(--bleu-sombre);
+    color: var(--blanc);
+    padding: 22px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.logo-admin {
+    color: var(--vert);
+    font-size: 24px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.header-admin span {
+    font-size: 14px;
+}
+
+
+/* =====================================
+   CONTENEUR PRINCIPAL
+===================================== */
+
+.conteneur-admin {
+    width: 90%;
+    max-width: 1200px;
+    margin: 40px auto;
+    flex: 1;
+}
+
+h1 {
+    margin-top: 0;
+    font-size: 28px;
+}
+
+p {
+    line-height: 1.6;
+}
+
+
+/* =====================================
+   FORMULAIRE DE CONNEXION
+===================================== */
+
+.connexion-admin {
+    max-width: 450px;
+    margin: 50px auto;
+    padding: 35px;
+    background: var(--blanc);
+    border: 1px solid var(--bordure);
+    border-radius: 16px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+}
+
+.connexion-admin > p {
+    color: var(--gris);
+}
+
+#formConnexionAdmin {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+#formConnexionAdmin label {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+#formConnexionAdmin input {
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
+    border: 1px solid var(--bordure);
+    border-radius: 8px;
+    background: var(--blanc);
+}
+
+#formConnexionAdmin input:focus {
+    outline: 2px solid var(--vert);
+    outline-offset: 2px;
+}
+
+
+/* =====================================
+   BOUTONS
+===================================== */
+
+button {
+    border: none;
+    border-radius: 8px;
+    padding: 14px 20px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+button:focus-visible {
+    outline: 3px solid var(--succes);
+    outline-offset: 3px;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#btnConnexionAdmin,
+#btnActualiserAdmin {
+    background: var(--vert);
+    color: var(--bleu-sombre);
+}
+
+#btnConnexionAdmin {
+    margin-top: 10px;
+}
+
+#btnConnexionAdmin:hover:not(:disabled),
+#btnActualiserAdmin:hover:not(:disabled) {
+    background: #00C97C;
+}
+
+#btnDeconnexionAdmin {
+    background: var(--bleu-sombre);
+    color: var(--blanc);
+}
+
+#btnDeconnexionAdmin:hover:not(:disabled) {
+    background: #374151;
+}
+
+
+/* =====================================
+   ENTETE DU TABLEAU DE BORD
+===================================== */
+
+.entete-dashboard {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.entete-dashboard p {
+    color: var(--gris);
+    margin-bottom: 0;
+}
+
+
+/* =====================================
+   CARTES STATISTIQUES
+===================================== */
+
+.grille-statistiques {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.carte-statistique {
+    background: var(--blanc);
+    border: 1px solid var(--bordure);
+    border-top: 4px solid var(--vert);
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+.carte-statistique h2 {
+    font-size: 15px;
+    color: var(--gris);
+    font-weight: 600;
+    margin: 0 0 15px;
+}
+
+.carte-statistique p {
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--succes);
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+
+/* =====================================
+   ACTUALISATION ET MESSAGES
+===================================== */
+
+.actions-admin {
+    margin-top: 30px;
+}
+
+#derniereActualisation {
+    color: var(--gris);
+    font-size: 14px;
+}
+
+#etatInitialAdmin {
+    text-align: center;
+    color: var(--gris);
+}
+
+#messageConnexionAdmin,
+#messageAdmin {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.succes {
+    color: var(--succes);
+}
+
+.erreur {
+    color: var(--erreur);
+}
+
+
+/* =====================================
+   FOOTER
+===================================== */
+
+.footer-admin {
+    background: var(--bleu-sombre);
+    color: var(--blanc);
+    text-align: center;
+    padding: 15px;
+    font-size: 13px;
+}
+
+
+/* =====================================
+   RESPONSIVE TABLETTE
+===================================== */
+
+@media (max-width: 1024px) {
+
+    .grille-statistiques {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+
+/* =====================================
+   RESPONSIVE MOBILE
+===================================== */
+
+@media (max-width: 600px) {
+
+    .header-admin {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .conteneur-admin {
+        width: 92%;
+        margin: 25px auto;
+    }
+
+    .connexion-admin {
+        margin: 20px auto;
+        padding: 22px;
+    }
+
+    .entete-dashboard {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .grille-statistiques {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .carte-statistique {
+        padding: 20px;
+    }
+
+    .carte-statistique p {
+        font-size: 32px;
+    }
+
+    button {
+        width: 100%;
+        min-height: 48px;
+        font-size: 16px;
+    }
+
+    h1 {
+        font-size: 24px;
+    }
+
+}
