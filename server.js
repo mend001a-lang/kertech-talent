@@ -1288,10 +1288,32 @@ telephoneDonneurNormalise
             });
         }
 
-        return res.status(201).json({
+                const projetId = this.lastID;
+
+        const budgetNotification = budgetNombre === null
+            ? "À discuter"
+            : budgetNombre.toLocaleString("fr-FR") + " FCFA";
+
+        res.status(201).json({
             message: "Projet créé avec succès !",
-            id: this.lastID
-        });    }
+            id: projetId
+        });
+
+        void envoyerNotificationAdmin(
+            "💼 KTT - Nouvelle mission publiée",
+            `Une nouvelle mission vient d'être publiée sur KërTech Talent.
+
+Identifiant : ${projetId}
+Titre : ${titre.trim()}
+Catégorie : ${categorie}
+Budget : ${budgetNotification}
+Date : ${new Date().toISOString()}
+
+KërTech Talent - Notification automatique`
+        );
+
+        return;
+    }
 );
         }
     );
