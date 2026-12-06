@@ -207,9 +207,151 @@ function creerCarteFreelance(freelance) {
     carte.appendChild(presentation);
     carte.appendChild(localisation);
 
+    // ==========================================
+    // LIENS PROFESSIONNELS V1.1
+    // ==========================================
+
+    const blocLiens = document.createElement("div");
+    blocLiens.classList.add("liens-freelance");
+
+    const titreLiens = document.createElement("h4");
+    titreLiens.textContent = "Liens professionnels";
+
+    const listeLiens = document.createElement("div");
+    listeLiens.classList.add("liste-liens-freelance");
+
+    // Créer un lien professionnel sécurisé
+    function ajouterLien(libelle, adresse, domaine = null) {
+
+        if (!adresse || typeof adresse !== "string") {
+            return;
+        }
+
+        try {
+
+            const url = new URL(adresse);
+
+            if (
+                url.protocol !== "https:" ||
+                url.username ||
+                url.password ||
+                url.port
+            ) {
+                return;
+            }
+
+            if (
+                domaine &&
+                url.hostname !== domaine &&
+                !url.hostname.endsWith("." + domaine)
+            ) {
+                return;
+            }
+
+            const lien = document.createElement("a");
+
+            lien.href = url.href;
+            lien.textContent = libelle;
+            lien.target = "_blank";
+            lien.rel = "noopener noreferrer";
+
+            lien.classList.add("lien-professionnel");
+
+            listeLiens.appendChild(lien);
+
+        } catch {
+            // Ignorer les liens invalides
+        }
+    }
+
+    ajouterLien("🌐 Portfolio", freelance.portfolio);
+
+    ajouterLien(
+        "LinkedIn",
+        freelance.linkedin,
+        "linkedin.com"
+    );
+
+    ajouterLien(
+        "GitHub",
+        freelance.github,
+        "github.com"
+    );
+
+    // Afficher uniquement si un lien existe
+    if (listeLiens.childElementCount > 0) {
+
+        blocLiens.appendChild(titreLiens);
+        blocLiens.appendChild(listeLiens);
+
+        carte.appendChild(blocLiens);
+    }
+
+    // ==========================================
+    // COORDONNÉES PUBLIQUES V1.1
+    // ==========================================
+
+    const blocContact = document.createElement("div");
+    blocContact.classList.add("contact-freelance");
+
+    const titreContact = document.createElement("h4");
+    titreContact.textContent = "Contacter le freelance";
+
+    const listeContact = document.createElement("div");
+    listeContact.classList.add("liste-contact-freelance");
+
+    // Email professionnel autorisé
+    if (
+        typeof freelance.email_professionnel === "string" &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+            freelance.email_professionnel
+        )
+    ) {
+
+        const email = document.createElement("a");
+
+        email.href =
+            "mailto:" + encodeURIComponent(
+                freelance.email_professionnel
+            );
+
+        email.textContent =
+            "✉️ " + freelance.email_professionnel;
+
+        email.classList.add("lien-contact");
+
+        listeContact.appendChild(email);
+    }
+
+    // Téléphone autorisé
+    if (
+        typeof freelance.telephone === "string" &&
+        /^\+?[0-9]{7,15}$/.test(freelance.telephone)
+    ) {
+
+        const telephone = document.createElement("a");
+
+        telephone.href = "tel:" + freelance.telephone;
+
+        telephone.textContent =
+            "📞 " + freelance.telephone;
+
+        telephone.classList.add("lien-contact");
+
+        listeContact.appendChild(telephone);
+    }
+
+    // Afficher uniquement si une coordonnée existe
+    if (listeContact.childElementCount > 0) {
+
+        blocContact.appendChild(titreContact);
+        blocContact.appendChild(listeContact);
+
+        carte.appendChild(blocContact);
+    }
+
     return carte;
 }
-
 
 // ==================================================
 // CHARGEMENT DES FREELANCES DEPUIS L'API
@@ -2771,6 +2913,7 @@ async function chargerMonProfil() {
         // Remplir le formulaire si un profil existe
         if (profil) {
 
+            // Informations professionnelles
             document.getElementById("specialiteProfil").value =
                 profil.specialite || "";
 
@@ -2783,9 +2926,31 @@ async function chargerMonProfil() {
             document.getElementById("localisationProfil").value =
                 profil.localisation || "";
 
+            // Liens professionnels V1.1
+            document.getElementById("portfolioProfil").value =
+                profil.portfolio || "";
+
+            document.getElementById("linkedinProfil").value =
+                profil.linkedin || "";
+
+            document.getElementById("githubProfil").value =
+                profil.github || "";
+
+            // Coordonnées professionnelles
+            document.getElementById("emailProfessionnelProfil").value =
+                profil.email_professionnel || "";
+
             document.getElementById("telephoneProfil").value =
                 profil.telephone || "";
 
+            // Autorisations de publication V1.1
+            document.getElementById("emailPublic").checked =
+                Number(profil.email_public) === 1;
+
+            document.getElementById("telephonePublic").checked =
+                Number(profil.telephone_public) === 1;
+
+            // Visibilité générale du profil
             document.getElementById("profilPublic").checked =
                 Number(profil.profil_public) === 1;
         }
@@ -2809,7 +2974,6 @@ async function chargerMonProfil() {
         console.error("Erreur chargement profil :", erreur);
     }
 }
-
 /* ==========================================
    ENREGISTREMENT DU PROFIL PROFESSIONNEL
 ========================================== */
@@ -2860,9 +3024,31 @@ document.getElementById("formProfilFreelance")
         localisation:
             document.getElementById("localisationProfil").value.trim(),
 
+        // Liens professionnels V1.1
+        portfolio:
+            document.getElementById("portfolioProfil").value.trim(),
+
+        linkedin:
+            document.getElementById("linkedinProfil").value.trim(),
+
+        github:
+            document.getElementById("githubProfil").value.trim(),
+
+        // Coordonnées professionnelles
+        email_professionnel:
+            document.getElementById("emailProfessionnelProfil").value.trim(),
+
         telephone:
             document.getElementById("telephoneProfil").value.trim(),
 
+        // Autorisations de publication V1.1
+        email_public:
+            document.getElementById("emailPublic").checked ? 1 : 0,
+
+        telephone_public:
+            document.getElementById("telephonePublic").checked ? 1 : 0,
+
+        // Visibilité générale
         profil_public:
             document.getElementById("profilPublic").checked ? 1 : 0
     };
@@ -2878,6 +3064,32 @@ document.getElementById("formProfilFreelance")
             "Veuillez renseigner tous les champs obligatoires.";
 
         message.style.color = "#DC2626";
+        return;
+    }
+
+    // Vérifier l'autorisation de publication de l'email
+    if (profil.email_public === 1 && !profil.email_professionnel) {
+
+        message.textContent =
+            "Renseignez votre email professionnel avant de le rendre public.";
+
+        message.style.color = "#DC2626";
+
+        document.getElementById("emailProfessionnelProfil").focus();
+
+        return;
+    }
+
+    // Vérifier l'autorisation de publication du téléphone
+    if (profil.telephone_public === 1 && !profil.telephone) {
+
+        message.textContent =
+            "Renseignez votre téléphone avant de le rendre public.";
+
+        message.style.color = "#DC2626";
+
+        document.getElementById("telephoneProfil").focus();
+
         return;
     }
 
@@ -2917,13 +3129,13 @@ document.getElementById("formProfilFreelance")
             );
         }
 
-       message.textContent =
-    "Votre profil a bien été enregistré !";
+        message.textContent =
+            "Votre profil a bien été enregistré !";
 
-message.style.color = "#047857";
+        message.style.color = "#047857";
 
-// Actualiser les profils publics
-await chargerFreelances();
+        // Actualiser les profils publics
+        await chargerFreelances();
 
         // Effacer le message après 5 secondes
         setTimeout(() => {
@@ -2962,7 +3174,6 @@ await chargerFreelances();
     }
 
 });
-
 /* ==========================================
    TABLEAU DE BORD - MES CANDIDATURES
 ========================================== */

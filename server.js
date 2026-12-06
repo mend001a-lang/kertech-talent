@@ -384,64 +384,138 @@ db.run(`
 // TABLE DES PROFILS FREELANCES
 // =====================================
 
-db.run(`
-    CREATE TABLE IF NOT EXISTS profils_freelances (
-        utilisateur_id INTEGER PRIMARY KEY,
-        specialite TEXT NOT NULL,
-        competences TEXT NOT NULL,
-        presentation TEXT NOT NULL,
-        localisation TEXT NOT NULL,
-        telephone TEXT,
-        profil_public INTEGER NOT NULL DEFAULT 0
-            CHECK (profil_public IN (0, 1)),
-        date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (utilisateur_id)
-            REFERENCES utilisateurs(id)
-            ON DELETE CASCADE
-    )
-`, (err) => {
-    if (err) {
-        console.error(
-            "Erreur table profils freelances :",
-            err.message
-        );
-   
-} else {
-    db.all("PRAGMA table_info(profils_freelances)", (err, colonnes) => {
+function initialiserProfilsFreelances() {
 
-        if (err) {
-            console.error("Erreur vérification des colonnes :", err.message);
-            return;
-        }
+    return new Promise((resolve, reject) => {
 
-        const colonneExiste = colonnes.some(
-            colonne => colonne.name === "profil_public"
-        );
+        db.run(`
+            CREATE TABLE IF NOT EXISTS profils_freelances (
+                utilisateur_id INTEGER PRIMARY KEY,
+                specialite TEXT NOT NULL,
+                competences TEXT NOT NULL,
+                presentation TEXT NOT NULL,
+                localisation TEXT NOT NULL,
+                telephone TEXT,
 
-        if (!colonneExiste) {
+                portfolio TEXT,
+                linkedin TEXT,
+                github TEXT,
+                email_professionnel TEXT,
 
-            db.run(`
-                ALTER TABLE profils_freelances
-                ADD COLUMN profil_public INTEGER NOT NULL DEFAULT 0
-                CHECK (profil_public IN (0, 1))
-            `, (err) => {
+                email_public INTEGER NOT NULL DEFAULT 0
+                    CHECK (email_public IN (0, 1)),
+
+                telephone_public INTEGER NOT NULL DEFAULT 0
+                    CHECK (telephone_public IN (0, 1)),
+
+                profil_public INTEGER NOT NULL DEFAULT 0
+                    CHECK (profil_public IN (0, 1)),
+
+                date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+                FOREIGN KEY (utilisateur_id)
+                    REFERENCES utilisateurs(id)
+                    ON DELETE CASCADE
+            )
+        `, (err) => {
+
+            if (err) {
+                console.error(
+                    "Erreur table profils freelances :",
+                    err.message
+                );
+                return reject(err);
+            }
+
+            db.all("PRAGMA table_info(profils_freelances)", (err, colonnes) => {
 
                 if (err) {
-                    console.error("Erreur migration profils :", err.message);
-                    return;
+                    console.error(
+                        "Erreur vérification des colonnes :",
+                        err.message
+                    );
+                    return reject(err);
                 }
 
-                console.log("Migration profils freelances réussie !");
-            });
+                const migrations = [
+                    {
+                        nom: "profil_public",
+                        definition: "INTEGER NOT NULL DEFAULT 0 CHECK (profil_public IN (0, 1))"
+                    },
+                    {
+                        nom: "portfolio",
+                        definition: "TEXT"
+                    },
+                    {
+                        nom: "linkedin",
+                        definition: "TEXT"
+                    },
+                    {
+                        nom: "github",
+                        definition: "TEXT"
+                    },
+                    {
+                        nom: "email_professionnel",
+                        definition: "TEXT"
+                    },
+                    {
+                        nom: "email_public",
+                        definition: "INTEGER NOT NULL DEFAULT 0 CHECK (email_public IN (0, 1))"
+                    },
+                    {
+                        nom: "telephone_public",
+                        definition: "INTEGER NOT NULL DEFAULT 0 CHECK (telephone_public IN (0, 1))"
+                    }
+                ];
 
-        } else {
-            console.log("Table profils freelances prête !");
-        }
-    });
-}
+                const colonnesExistantes = new Set(
+                    colonnes.map(colonne => colonne.name)
+                );
 
-});
+                const migrationsNecessaires = migrations.filter(
+                    migration => !colonnesExistantes.has(migration.nom)
+                );
 
+                function appliquerMigration(index = 0) {
+
+                    if (index >= migrationsNecessaires.length) {
+                        console.log("Table profils freelances V1.1 prête !");
+                        return resolve();
+                    }
+
+                    const migration = migrationsNecessaires[index];
+
+                    db.run(`
+                        ALTER TABLE profils_freelances
+                        ADD COLUMN ${migration.nom} ${migration.definition}
+                    `, (err) => {
+
+                        if (err) {
+                            console.error(
+                                "Erreur migration profils :",
+                                err.message
+                            );
+                            return reject(err);
+                        }
+
+                        console.log(
+                            "Colonne ajoutée :",
+                            migration.nom
+                        );
+
+                        appliquerMigration(index + 1);
+                    });
+                }
+
+                appliquerMigration();
+
+            }); // Fermeture db.all
+
+        }); // Fermeture db.run
+
+    }); // Fermeture Promise
+
+} // Fermeture initialiserProfilsFreelances
 // =====================================
 // ACCUEIL
 // =====================================
@@ -482,13 +556,19 @@ app.get("/mon-profil", (req, res) => {
                 });
             }
 
-           const sql = `
+   const sql = `
     SELECT
         specialite,
         competences,
         presentation,
         localisation,
         telephone,
+        portfolio,
+        linkedin,
+        github,
+        email_professionnel,
+        email_public,
+        telephone_public,
         profil_public
     FROM profils_freelances
     WHERE utilisateur_id = ?
@@ -547,7 +627,25 @@ app.put("/mon-profil", (req, res) => {
                     erreur: "Accès réservé aux freelances."
                 });
             }
+// Vérifier la compatibilité du formulaire V1.1
+const champsV11 = [
+    "portfolio",
+    "linkedin",
+    "github",
+    "email_professionnel",
+    "email_public",
+    "telephone_public"
+];
 
+if (
+    champsV11.some(
+        champ => !Object.hasOwn(req.body || {}, champ)
+    )
+) {
+    return res.status(400).json({
+        erreur: "Veuillez actualiser la page avant de modifier votre profil."
+    });
+}
             // 3. Récupérer les informations
             const {
                 specialite,
@@ -555,6 +653,12 @@ app.put("/mon-profil", (req, res) => {
                 presentation,
                 localisation,
                 telephone = "",
+                portfolio = "",
+                linkedin = "",
+                github = "",
+                email_professionnel = "",
+                email_public = 0,
+                telephone_public = 0,
                 profil_public = 0
             } = req.body || {};
 
@@ -589,6 +693,7 @@ app.put("/mon-profil", (req, res) => {
             // 6. Vérifier le téléphone facultatif
             if (
                 typeof telephone !== "string" ||
+                telephone.length > 30 ||
                 (
                     telephone.trim() !== "" &&
                     !/^\+?[0-9]{7,15}$/.test(
@@ -601,14 +706,117 @@ app.put("/mon-profil", (req, res) => {
                 });
             }
 
-            // 7. Vérifier la visibilité du profil
-            if (profil_public !== 0 && profil_public !== 1) {
+            // 7. Vérifier les liens professionnels
+            function lienValide(valeur, domaine = null) {
+
+                if (
+                    typeof valeur !== "string" ||
+                    valeur.length > 500
+                ) {
+                    return false;
+                }
+
+                if (valeur.trim() === "") {
+                    return true;
+                }
+
+                try {
+
+                    const url = new URL(valeur.trim());
+
+                    if (
+                        url.protocol !== "https:" ||
+                        url.username ||
+                        url.password ||
+                        url.port
+                    ) {
+                        return false;
+                    }
+
+                    if (domaine) {
+
+                        const hote = url.hostname.toLowerCase();
+
+                        if (
+                            hote !== domaine &&
+                            !hote.endsWith("." + domaine)
+                        ) {
+                            return false;
+                        }
+                    }
+
+                    return true;
+
+                } catch {
+                    return false;
+                }
+            }
+
+            if (!lienValide(portfolio)) {
                 return res.status(400).json({
-                    erreur: "Visibilité du profil invalide."
+                    erreur: "Lien portfolio invalide. Utilisez une adresse HTTPS."
                 });
             }
 
-            // 8. Enregistrer ou modifier le profil
+            if (!lienValide(linkedin, "linkedin.com")) {
+                return res.status(400).json({
+                    erreur: "Lien LinkedIn invalide."
+                });
+            }
+
+            if (!lienValide(github, "github.com")) {
+                return res.status(400).json({
+                    erreur: "Lien GitHub invalide."
+                });
+            }
+
+            // 8. Vérifier l'email professionnel
+            if (
+                typeof email_professionnel !== "string" ||
+                email_professionnel.length > 254 ||
+                (
+                    email_professionnel.trim() !== "" &&
+                    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+                        email_professionnel.trim()
+                    )
+                )
+            ) {
+                return res.status(400).json({
+                    erreur: "Adresse email professionnelle invalide."
+                });
+            }
+
+            // 9. Vérifier les autorisations de publication
+            if (
+                ![0, 1].includes(profil_public) ||
+                ![0, 1].includes(email_public) ||
+                ![0, 1].includes(telephone_public)
+            ) {
+                return res.status(400).json({
+                    erreur: "Paramètres de visibilité invalides."
+                });
+            }
+
+            // 10. Vérifier les coordonnées à publier
+            if (
+                email_public === 1 &&
+                email_professionnel.trim() === ""
+            ) {
+                return res.status(400).json({
+                    erreur: "Renseignez votre email professionnel avant de le rendre public."
+                });
+            }
+
+            if (
+                telephone_public === 1 &&
+                telephone.trim() === ""
+            ) {
+                return res.status(400).json({
+                    erreur: "Renseignez votre téléphone avant de le rendre public."
+                });
+            }
+
+            // 11. Enregistrer ou modifier le profil
             const sql = `
                 INSERT INTO profils_freelances (
                     utilisateur_id,
@@ -617,9 +825,15 @@ app.put("/mon-profil", (req, res) => {
                     presentation,
                     localisation,
                     telephone,
+                    portfolio,
+                    linkedin,
+                    github,
+                    email_professionnel,
+                    email_public,
+                    telephone_public,
                     profil_public
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 
                 ON CONFLICT(utilisateur_id)
                 DO UPDATE SET
@@ -628,6 +842,12 @@ app.put("/mon-profil", (req, res) => {
                     presentation = excluded.presentation,
                     localisation = excluded.localisation,
                     telephone = excluded.telephone,
+                    portfolio = excluded.portfolio,
+                    linkedin = excluded.linkedin,
+                    github = excluded.github,
+                    email_professionnel = excluded.email_professionnel,
+                    email_public = excluded.email_public,
+                    telephone_public = excluded.telephone_public,
                     profil_public = excluded.profil_public
             `;
 
@@ -640,6 +860,12 @@ app.put("/mon-profil", (req, res) => {
                     presentation.trim(),
                     localisation.trim(),
                     telephone.replace(/\s/g, "") || null,
+                    portfolio.trim() || null,
+                    linkedin.trim() || null,
+                    github.trim() || null,
+                    email_professionnel.trim() || null,
+                    email_public,
+                    telephone_public,
                     profil_public
                 ],
                 function (err) {
@@ -663,6 +889,7 @@ app.put("/mon-profil", (req, res) => {
         }
     );
 });
+
 // =====================================
 // LISTE PUBLIQUE DES FREELANCES
 // =====================================
@@ -676,12 +903,31 @@ app.get("/freelances", (req, res) => {
             p.specialite,
             p.competences,
             p.presentation,
-            p.localisation
+            p.localisation,
+            p.portfolio,
+            p.linkedin,
+            p.github,
+
+            CASE
+                WHEN p.email_public = 1
+                THEN p.email_professionnel
+                ELSE NULL
+            END AS email_professionnel,
+
+            CASE
+                WHEN p.telephone_public = 1
+                THEN p.telephone
+                ELSE NULL
+            END AS telephone
+
         FROM profils_freelances p
+
         INNER JOIN utilisateurs u
             ON p.utilisateur_id = u.id
+
         WHERE u.role = 'freelance'
             AND p.profil_public = 1
+
         ORDER BY u.nom ASC
     `;
 
@@ -2719,6 +2965,7 @@ app.get("/client/statistiques", (req, res) => {
 
 // Initialiser les tables avant de démarrer le serveur
 initialiserDatabase(db)
+    .then(() => initialiserProfilsFreelances())
     .then(() => new Promise((resolve, reject) => {
         storeSessions.initialiser((err) => {
             if (err) return reject(err);

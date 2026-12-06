@@ -702,16 +702,109 @@
             required
         >
 
-        <label for="telephoneProfil">Téléphone (facultatif)</label>
-        <input
-            type="tel"
-            id="telephoneProfil"
-            placeholder="Ex : +221..."
-        >
+        <!-- LIENS PROFESSIONNELS -->
 
-        <p class="information-confidentialite">
-            Votre numéro de téléphone reste privé.
-        </p>
+        <div class="section-profil">
+
+            <h3>Mes liens professionnels</h3>
+
+            <p>
+                Valorisez votre parcours et vos réalisations
+                en partageant vos liens professionnels.
+            </p>
+
+            <label for="portfolioProfil">Portfolio (facultatif)</label>
+            <input
+                type="url"
+                id="portfolioProfil"
+                placeholder="https://monportfolio.com"
+                maxlength="500"
+            >
+
+            <label for="linkedinProfil">LinkedIn (facultatif)</label>
+            <input
+                type="url"
+                id="linkedinProfil"
+                placeholder="https://www.linkedin.com/in/..."
+                maxlength="500"
+            >
+
+            <label for="githubProfil">GitHub (facultatif)</label>
+            <input
+                type="url"
+                id="githubProfil"
+                placeholder="https://github.com/..."
+                maxlength="500"
+            >
+
+            <p class="information-confidentialite">
+                Ces liens seront visibles lorsque votre profil
+                sera rendu public. Utilisez des adresses HTTPS.
+            </p>
+
+        </div>
+
+        <!-- COORDONNÉES PROFESSIONNELLES -->
+
+        <div class="section-profil">
+
+            <h3>Mes coordonnées professionnelles</h3>
+
+            <label for="emailProfessionnelProfil">
+                Email professionnel (facultatif)
+            </label>
+
+            <input
+                type="email"
+                id="emailProfessionnelProfil"
+                placeholder="Ex : contact@example.com"
+                maxlength="254"
+            >
+
+            <div class="autorisation-contact">
+
+                <label for="emailPublic">
+                    <input type="checkbox" id="emailPublic">
+                    Rendre mon email professionnel public
+                </label>
+
+            </div>
+
+            <label for="telephoneProfil">
+                Téléphone (facultatif)
+            </label>
+
+            <input
+                type="tel"
+                id="telephoneProfil"
+                placeholder="Ex : +221..."
+                maxlength="30"
+            >
+
+            <div class="autorisation-contact">
+
+                <label for="telephonePublic">
+                    <input type="checkbox" id="telephonePublic">
+                    Rendre mon téléphone public
+                </label>
+
+            </div>
+
+            <p class="information-confidentialite">
+                Vos coordonnées restent privées par défaut.
+                Elles seront visibles uniquement si vous autorisez
+                leur publication et rendez votre profil public.
+            </p>
+
+            <p class="information-confidentialite">
+                Les coordonnées rendues publiques peuvent être
+                consultées et copiées par les visiteurs.
+                Vous pouvez retirer votre autorisation à tout moment.
+            </p>
+
+        </div>
+
+        <!-- VISIBILITÉ DU PROFIL -->
 
         <div class="visibilite-profil">
 
@@ -722,8 +815,14 @@
 
             <p>
                 Votre nom, votre spécialité, vos compétences,
-                votre présentation et votre localisation seront
-                visibles dans la rubrique « Nos freelances ».
+                votre présentation, votre localisation et vos
+                liens professionnels seront visibles dans
+                la rubrique « Nos freelances ».
+            </p>
+
+            <p>
+                Votre email professionnel et votre téléphone
+                seront visibles uniquement selon vos autorisations.
                 Vous pourrez masquer votre profil à tout moment.
             </p>
 
@@ -915,7 +1014,7 @@
 <!-- =========================
 JAVASCRIPT
 ========================== -->
-    <script src="script.js?v=2"></script>
+    <script src="script.js?v=3"></script>
 </body>
 
 </html>
