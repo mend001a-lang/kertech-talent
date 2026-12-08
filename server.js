@@ -1639,9 +1639,28 @@ const categoriesAutorisees = [
     "Assistance administrative",
     "Support informatique",
     "Cybersécurité",
-    "Data et intelligence artificielle"
+    "Data et intelligence artificielle",
+    "UX/UI design",
+    "Illustration",
+    "Administration systèmes et réseaux",
+    "Référencement SEO",
+    "Communication",
+    "Correction et transcription",
+    "Production audiovisuelle",
+    "Ressources humaines",
+    "Commerce et vente",
+    "Conseil et consulting",
+    "Gestion de projet",
+    "Formation et coaching",
+    "Soutien scolaire",
+    "Architecture et ingénierie",
+    "Événementiel",
+    "Maintenance et installation",
+    "Transport et logistique",
+    "Artisanat",
+    "Mode et textile",
+    "Autre"
 ];
-
 // =====================================
 // DIAGNOSTIC CATÉGORIE
 // =====================================

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="Découvrez les freelances et les compétences disponibles sur KërTech Talent.">
+
+    <title>Annuaire des freelances - KërTech Talent</title>
+
+    <link rel="icon" type="image/png"
+          href="/images/logo-kertech.png">
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <header>
+
+        <div class="identite-kertech">
+
+            <img
+                src="images/logo-kertech.png"
+                alt="Logo KërTech Talent"
+                class="logo-kertech"
+            >
+
+            <h1>KërTech Talent</h1>
+
+        </div>
+
+        <button
+            id="menuBurger"
+            class="menu-burger"
+            type="button"
+            aria-label="Ouvrir le menu"
+            aria-controls="navigationPrincipale"
+            aria-expanded="false">
+
+            ☰
+
+        </button>
+
+        <nav id="navigationPrincipale">
+
+            <a href="/#accueil">Accueil</a>
+
+            <a href="freelances.html"
+               aria-current="page">
+                Freelances
+            </a>
+
+            <a href="/#projets">Offres</a>
+
+            <a href="/#connexion">Mon espace</a>
+
+        </nav>
+
+    </header>
+
+    <!-- ANNUAIRE -->
+
+    <main>
+
+        <section id="freelances"
+                 class="page-annuaire">
+
+            <div class="entete-annuaire">
+
+                <h2>Annuaire des freelances</h2>
+
+                <p>
+                    Trouvez les talents et les compétences
+                    adaptés à vos prochaines missions.
+                </p>
+
+            </div>
+
+            <!-- RECHERCHE ET FILTRES -->
+
+            <div class="filtres-annuaire">
+
+                <div class="champ-filtre">
+
+                    <label for="rechercheFreelance">
+                        Nom ou compétences
+                    </label>
+
+                    <input
+                        type="search"
+                        id="rechercheFreelance"
+                        placeholder="Ex : React, graphisme..."
+                    >
+
+                </div>
+
+                <div class="champ-filtre">
+
+                    <label for="filtreSpecialite">
+                        Spécialité
+                    </label>
+
+                    <select id="filtreSpecialite">
+
+                        <option value="">
+                            Toutes les spécialités
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="champ-filtre">
+
+                    <label for="filtreLocalisation">
+                        Localisation
+                    </label>
+
+                    <select id="filtreLocalisation">
+
+                        <option value="">
+                            Toutes les localisations
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <button
+                    type="button"
+                    id="reinitialiserFiltres"
+                    class="btn-annuaire">
+
+                    Réinitialiser
+
+                </button>
+
+            </div>
+
+            <!-- COMPTEUR -->
+
+            <p id="compteurFreelances"
+               role="status"
+               aria-live="polite">
+
+                Chargement des freelances...
+
+            </p>
+
+            <!-- CARTES -->
+
+            <div class="cards-grid"
+                 id="freelancesGrid">
+            </div>
+
+            <p id="aucunFreelance" hidden>
+
+                Aucun freelance ne correspond
+                à votre recherche.
+
+            </p>
+
+            <!-- PAGINATION -->
+
+            <div class="pagination-annuaire"
+                 id="paginationFreelances"
+                 hidden>
+
+                <button
+                    type="button"
+                    id="pagePrecedente">
+
+                    ← Précédent
+
+                </button>
+
+                <span id="numeroPage"
+                      aria-live="polite">
+                </span>
+
+                <button
+                    type="button"
+                    id="pageSuivante">
+
+                    Suivant →
+
+                </button>
+
+            </div>
+
+            <div class="actions-annuaire">
+
+                <a href="/" class="btn-annuaire">
+
+                    ← Retour à l'accueil
+
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+
+    <footer>
+
+        <p>
+            &copy; 2026 KërTech Talent -
+            Tous droits réservés.
+        </p>
+
+        <nav>
+
+            <a href="/mentions-legales.html">
+                Mentions légales
+            </a>
+
+            <a href="/confidentialite.html">
+                Confidentialité
+            </a>
+
+            <a href="/conditions-utilisation.html">
+                Conditions d'utilisation
+            </a>
+
+            <a href="/#contactKTT">
+                Contact
+            </a>
+
+        </nav>
+
+    </footer>
+
+    <!-- JAVASCRIPT -->
+
+    <script src="cartes-freelances.js?v=1"></script>
+
+    <script src="freelances.js?v=1"></script>
+
+</body>
+
+</html>

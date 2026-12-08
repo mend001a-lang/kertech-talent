@@ -1695,3 +1695,536 @@ header h1 {
         min-height: 44px;
     }
 }
+/* =========================================
+   KTT V1.2 - BOUTONS VERS LES ANNUAIRES
+========================================= */
+
+.actions-annuaire {
+    display: flex;
+    justify-content: center;
+    margin-top: 25px;
+    margin-bottom: 20px;
+}
+
+.btn-annuaire {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 12px 25px;
+    background-color: #00DF89;
+    color: #1F2937;
+    border-radius: 8px;
+    font-weight: 600;
+    text-decoration: none;
+    text-align: center;
+    transition: background-color 0.3s ease;
+}
+
+.btn-annuaire:hover {
+    background-color: #00C77A;
+}
+
+.btn-annuaire:focus-visible {
+    outline: 3px solid #1F2937;
+    outline-offset: 4px;
+}
+
+/* Adaptation mobile */
+
+@media (max-width: 768px) {
+
+    .btn-annuaire {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+}
+/* =========================================
+   KTT V1.2 - ANNUAIRES PROFESSIONNELS
+========================================= */
+
+section.page-annuaire {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 20px;
+    box-sizing: border-box;
+}
+
+.entete-annuaire {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.entete-annuaire h2 {
+    color: #1F2937;
+    margin-bottom: 12px;
+}
+
+.entete-annuaire p {
+    color: #6B7280;
+    line-height: 1.6;
+}
+
+/* Recherche et filtres */
+
+.filtres-annuaire {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)
+                           minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 15px;
+    padding: 20px;
+    background-color: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    margin-bottom: 25px;
+}
+
+.champ-filtre {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.champ-filtre label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1F2937;
+}
+
+.champ-filtre input,
+.champ-filtre select {
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+    background-color: #FFFFFF;
+    color: #1F2937;
+    font-family: inherit;
+    font-size: 16px;
+    box-sizing: border-box;
+}
+
+.champ-filtre input:focus,
+.champ-filtre select:focus {
+    outline: 2px solid #00DF89;
+    outline-offset: 2px;
+}
+
+.filtres-annuaire .btn-annuaire {
+    min-height: 48px;
+    margin: 0;
+    border: none;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+/* Compteur */
+
+.page-annuaire #compteurFreelances {
+    font-weight: 600;
+    color: #1F2937;
+    margin-bottom: 20px;
+}
+
+/* Pagination */
+
+.pagination-annuaire {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin: 30px 0;
+}
+
+.pagination-annuaire[hidden] {
+    display: none;
+}
+
+.pagination-annuaire button {
+    min-height: 44px;
+    padding: 10px 18px;
+    background-color: #00DF89;
+    color: #1F2937;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pagination-annuaire button:hover:not(:disabled) {
+    background-color: #00C77A;
+}
+
+.pagination-annuaire button:disabled {
+    background-color: #E5E7EB;
+    color: #6B7280;
+    cursor: not-allowed;
+}
+
+.pagination-annuaire span {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Navigation active */
+
+#navigationPrincipale a[aria-current="page"] {
+    color: #00DF89;
+    font-weight: 700;
+}
+
+/* Tablettes */
+
+@media (max-width: 1024px) {
+
+    .filtres-annuaire {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+/* Smartphones */
+
+@media (max-width: 768px) {
+
+    section.page-annuaire {
+        padding: 25px 15px;
+    }
+
+    .filtres-annuaire {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 15px;
+    }
+
+    .filtres-annuaire .btn-annuaire {
+        width: 100%;
+    }
+
+    .pagination-annuaire {
+        gap: 10px;
+    }
+
+    .pagination-annuaire button {
+        padding: 10px 12px;
+    }
+
+}
+/* Alignement des champs de l'annuaire */
+
+.filtres-annuaire #rechercheFreelance {
+    width: 100%;
+    max-width: none;
+    height: 48px;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+.filtres-annuaire .champ-filtre select {
+    height: 48px;
+    margin: 0;
+}
+/* ==========================================
+   CARTES MISSIONS V1.2
+========================================== */
+
+.carte-mission {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.carte-mission h3 {
+    color: #1F2937;
+    line-height: 1.4;
+}
+
+/* Donneur de mission */
+
+.carte-mission .donneur-projet {
+    font-size: 13px;
+    color: #6B7280;
+    line-height: 1.5;
+}
+
+/* Aperçu de la description */
+
+.carte-mission .description-apercu {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.6;
+}
+
+.carte-mission .description-apercu[hidden] {
+    display: none;
+}
+
+/* Mise en valeur du budget */
+
+.carte-mission .budget-mission {
+    color: #047857;
+    font-size: 20px;
+    font-weight: 700;
+    margin: 12px 0;
+}
+
+/* Catégorie professionnelle */
+
+.carte-mission .categorie-projet {
+    align-self: flex-start;
+    background-color: #E7F9F1;
+    color: #166534;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    max-width: 100%;
+}
+
+/* Statuts des missions */
+
+.carte-mission .statut-projet {
+    align-self: flex-start;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    background-color: #F3F4F6;
+    color: #374151;
+}
+
+/* Mission ouverte */
+
+.carte-mission .mission-ouverte {
+    background-color: #DCFCE7;
+    color: #166534;
+}
+
+/* Mission en cours */
+
+.carte-mission .mission-en-cours {
+    background-color: #FEF3C7;
+    color: #92400E;
+}
+
+/* Mission terminée */
+
+.carte-mission .mission-terminee {
+    background-color: #E5E7EB;
+    color: #4B5563;
+}
+
+/* Compteur de candidatures */
+
+.carte-mission .compteur-candidatures {
+    font-size: 13px;
+    color: #6B7280;
+}
+
+/* Détails de la mission */
+
+.details-mission {
+    margin-top: auto;
+    padding-top: 15px;
+    margin-bottom: 12px;
+}
+
+.btn-details-mission {
+    display: block;
+    padding: 12px 10px;
+    border: 1px solid #00B875;
+    border-radius: 8px;
+    background-color: #F0FDF7;
+    color: #166534;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color 0.2s ease;
+}
+
+.btn-details-mission::-webkit-details-marker {
+    display: none;
+}
+
+.btn-details-mission:hover {
+    background-color: #DCFCE7;
+}
+
+.btn-details-mission:focus-visible {
+    outline: 2px solid #1F2937;
+    outline-offset: 3px;
+}
+
+/* Description complète */
+
+.description-complete-mission {
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid #E5E7EB;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Harmonisation des boutons d'action */
+
+.carte-mission .postuler-projet,
+.carte-mission .voir-candidatures,
+.carte-mission .changer-statut,
+.carte-mission .btn-supprimer {
+    width: 100%;
+    margin-top: 8px;
+    border-radius: 8px;
+}
+
+/* Respecter les droits d'affichage */
+
+.carte-mission .postuler-projet[hidden],
+.carte-mission .voir-candidatures[hidden],
+.carte-mission .changer-statut[hidden],
+.carte-mission .btn-supprimer[hidden] {
+    display: none;
+}
+
+/* Adaptation mobile */
+
+@media (max-width: 768px) {
+
+    .carte-mission .budget-mission {
+        font-size: 18px;
+    }
+
+    .btn-details-mission {
+        font-size: 14px;
+        padding: 14px 10px;
+    }
+
+    .carte-mission .categorie-projet,
+    .carte-mission .statut-projet {
+        font-size: 12px;
+    }
+
+}
+/* ==========================================
+   CARTES FREELANCES V1.2
+========================================== */
+
+.carte-freelance {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Compétences sous forme d'étiquettes */
+
+.competences-etiquettes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.etiquette-competence {
+    background-color: #E7F9F1;
+    color: #166534;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* Présentation limitée à trois lignes */
+
+.presentation-apercu {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.6;
+}
+
+.presentation-apercu[hidden] {
+    display: none;
+}
+
+/* Profil complet */
+
+.details-freelance {
+    margin-top: auto;
+    padding-top: 15px;
+}
+
+.btn-details-freelance {
+    display: block;
+    background-color: #00DF89;
+    color: #1F2937;
+    padding: 12px 15px;
+    border-radius: 8px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color 0.2s ease;
+}
+
+.btn-details-freelance::-webkit-details-marker {
+    display: none;
+}
+
+.btn-details-freelance:hover {
+    background-color: #00C77A;
+}
+
+.btn-details-freelance:focus-visible {
+    outline: 2px solid #1F2937;
+    outline-offset: 3px;
+}
+
+/* Contenu détaillé */
+
+.contenu-details-freelance {
+    margin-top: 18px;
+    padding-top: 15px;
+    border-top: 1px solid #E5E7EB;
+    overflow-wrap: anywhere;
+}
+
+.contenu-details-freelance h4 {
+    color: #1F2937;
+    margin: 15px 0 8px;
+}
+
+.contenu-details-freelance p {
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+
+/* Adaptation mobile */
+
+@media (max-width: 768px) {
+
+    .etiquette-competence {
+        font-size: 12px;
+        padding: 5px 10px;
+    }
+
+    .btn-details-freelance {
+        font-size: 15px;
+        padding: 14px 10px;
+    }
+
+}

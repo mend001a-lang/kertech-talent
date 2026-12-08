@@ -349,69 +349,19 @@
 
       <section id="projets">
 
-            <h2>Projets disponibles</h2>
+          <h2>Découvrez nos missions</h2>
 
-
-          <div class="filtres-projets">
-
-    <!-- RECHERCHE -->
-    <div class="champ-filtre-projet">
-
-        <label for="rechercheProjet">
-            Rechercher un projet :
-        </label>
-
-        <input
-            type="search"
-            id="rechercheProjet"
-            placeholder="Rechercher par titre..."
-        >
-
-    </div>
-
-    
-    <!-- FILTRE PAR CATÉGORIE -->
-<div class="champ-filtre-projet">
-
-    <label for="filtreCategorie">
-        Filtrer les projets :
-    </label>
-            <select id="filtreCategorie">
-
-    <option value="tous">Tous les projets</option>
-
-    <option value="Développement web">Développement web</option>
-    <option value="Développement mobile">Développement mobile</option>
-    <option value="Graphisme">Graphisme</option>
-    <option value="Rédaction">Rédaction</option>
-    <option value="Marketing digital">Marketing digital</option>
-    <option value="Community management">Community management</option>
-    <option value="Montage vidéo">Montage vidéo</option>
-    <option value="Photographie">Photographie</option>
-    <option value="Traduction">Traduction</option>
-    <option value="Comptabilité">Comptabilité</option>
-    <option value="Assistance administrative">Assistance administrative</option>
-    <option value="Support informatique">Support informatique</option>
-    <option value="Cybersécurité">Cybersécurité</option>
-    <option value="Data et intelligence artificielle">Data et intelligence artificielle</option>
-
-</select>
-    </div>
-
-</div>
-            <!-- CARTES DES PROJETS -->
-
-           
-
-
-            <!-- MESSAGE AUCUN RÉSULTAT -->
+<p>
+    Trouvez des opportunités adaptées à vos compétences
+    et découvrez les missions proposées sur KërTech Talent.
+</p>
 
          
 
-<p id="compteurProjets"></p>
+<p id="compteurProjets" role="status" aria-live="polite"></p>
 
 <p id="aucunProjet" hidden>
-    Aucun projet trouvé
+    Aucune mission disponible pour le moment.
 </p>
 
 <a
@@ -582,7 +532,26 @@
     <option value="Support informatique">Support informatique</option>
     <option value="Cybersécurité">Cybersécurité</option>
     <option value="Data et intelligence artificielle">Data et intelligence artificielle</option>
-
+<option value="UX/UI design">UX/UI design</option>
+<option value="Illustration">Illustration</option>
+<option value="Administration systèmes et réseaux">Administration systèmes et réseaux</option>
+<option value="Référencement SEO">Référencement SEO</option>
+<option value="Communication">Communication</option>
+<option value="Correction et transcription">Correction et transcription</option>
+<option value="Production audiovisuelle">Production audiovisuelle</option>
+<option value="Ressources humaines">Ressources humaines</option>
+<option value="Commerce et vente">Commerce et vente</option>
+<option value="Conseil et consulting">Conseil et consulting</option>
+<option value="Gestion de projet">Gestion de projet</option>
+<option value="Formation et coaching">Formation et coaching</option>
+<option value="Soutien scolaire">Soutien scolaire</option>
+<option value="Architecture et ingénierie">Architecture et ingénierie</option>
+<option value="Événementiel">Événementiel</option>
+<option value="Maintenance et installation">Maintenance et installation</option>
+<option value="Transport et logistique">Transport et logistique</option>
+<option value="Artisanat">Artisanat</option>
+<option value="Mode et textile">Mode et textile</option>
+<option value="Autre">Autre</option>
 </select>
                 <p id="erreurCategorie"></p>
 
@@ -599,9 +568,22 @@
 <!-- MESSAGE PROJET -->
 <p id="messageProjet"></p>
 
-<!-- LISTE DES PROJETS -->
+<!-- APERÇU DES MISSIONS -->
 <div class="cards-grid" id="projetsGrid">
-    <!-- Les projets publiés seront affichés ici -->
+    <!-- Trois missions maximum seront affichées ici -->
+</div>
+
+<!-- ACCÈS À L'ANNUAIRE DES MISSIONS -->
+<div class="actions-annuaire">
+
+    <a
+        href="missions.html"
+        class="btn-annuaire"
+        id="voirToutesMissions"
+    >
+        Voir toutes les missions →
+    </a>
+
 </div>
 
 </section>
@@ -610,25 +592,40 @@
      FREELANCES
 ========================== -->
 
+<!-- ==========================
+     APERÇU DES FREELANCES
+========================== -->
+
 <section id="freelances">
 
-    <h2>Nos freelances</h2>
+    <h2>Découvrez nos talents</h2>
 
-    <input
-        type="search"
-        id="rechercheFreelance"
-        placeholder="Rechercher un freelance..."
-    >
-
-    <div class="cards-grid" id="freelancesGrid">
-        <!-- Les profils des freelances seront affichés ici -->
-    </div>
+    <p>
+        Retrouvez les professionnels de KërTech Talent
+        et découvrez leurs compétences pour vos prochaines missions.
+    </p>
 
     <p id="compteurFreelances"></p>
 
+    <div class="cards-grid" id="freelancesGrid">
+        <!-- Aperçu de trois profils publics maximum -->
+    </div>
+
     <p id="aucunFreelance" hidden>
-        Aucun freelance trouvé
+        Aucun freelance disponible pour le moment.
     </p>
+
+    <div class="actions-annuaire">
+
+        <a href="freelances.html"
+           class="btn-annuaire"
+           id="voirTousFreelances">
+
+            Voir tous les freelances
+
+        </a>
+
+    </div>
 
 </section>
 
@@ -1014,7 +1011,9 @@
 <!-- =========================
 JAVASCRIPT
 ========================== -->
-    <script src="script.js?v=3"></script>
+  <script src="cartes-freelances.js?v=1"></script>
+<script src="cartes-missions.js?v=1"></script>
+<script src="script.js?v=5"></script>
 </body>
 
 </html>

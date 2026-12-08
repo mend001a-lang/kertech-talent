@@ -32,14 +32,11 @@ const erreurBudget = document.querySelector("#erreurBudget");
 const erreurCategorie = document.querySelector("#erreurCategorie");
 
 // Recherche et filtre projets
-const filtreCategorie = document.querySelector("#filtreCategorie");
-const rechercheProjet = document.querySelector("#rechercheProjet");
 const aucunProjet = document.querySelector("#aucunProjet");
 const compteurProjets = document.querySelector("#compteurProjets");
 
 // Freelances
 const boutonsProfil = document.querySelectorAll(".voir-profil");
-const rechercheFreelance = document.querySelector("#rechercheFreelance");
 const freelancesGrid = document.getElementById("freelancesGrid");
 const cartesFreelances = freelancesGrid.querySelectorAll("article");
 const aucunFreelance = document.querySelector("#aucunFreelance");
@@ -165,203 +162,17 @@ boutonsContacter.forEach(function(bouton) {
 
 });
 
-// ==================================================
-// AFFICHAGE DES PROFILS PUBLICS DES FREELANCES
-// ==================================================
-
-function creerCarteFreelance(freelance) {
-
-    const carte = document.createElement("article");
-    carte.classList.add("carte-freelance");
-
-    // Nom du freelance
-    const nom = document.createElement("h3");
-    nom.textContent = freelance.nom;
-
-    // Spécialité
-    const specialite = document.createElement("p");
-    specialite.classList.add("specialite-freelance");
-    specialite.textContent = freelance.specialite;
-
-    // Compétences
-    const competences = document.createElement("p");
-    competences.classList.add("competences-freelance");
-    competences.textContent =
-        "Compétences : " + freelance.competences;
-
-    // Présentation professionnelle
-    const presentation = document.createElement("p");
-    presentation.classList.add("presentation-freelance");
-    presentation.textContent = freelance.presentation;
-
-    // Localisation
-    const localisation = document.createElement("p");
-    localisation.classList.add("localisation-freelance");
-    localisation.textContent =
-        "📍 " + freelance.localisation;
-
-    // Construire la carte
-    carte.appendChild(nom);
-    carte.appendChild(specialite);
-    carte.appendChild(competences);
-    carte.appendChild(presentation);
-    carte.appendChild(localisation);
-
-    // ==========================================
-    // LIENS PROFESSIONNELS V1.1
-    // ==========================================
-
-    const blocLiens = document.createElement("div");
-    blocLiens.classList.add("liens-freelance");
-
-    const titreLiens = document.createElement("h4");
-    titreLiens.textContent = "Liens professionnels";
-
-    const listeLiens = document.createElement("div");
-    listeLiens.classList.add("liste-liens-freelance");
-
-    // Créer un lien professionnel sécurisé
-    function ajouterLien(libelle, adresse, domaine = null) {
-
-        if (!adresse || typeof adresse !== "string") {
-            return;
-        }
-
-        try {
-
-            const url = new URL(adresse);
-
-            if (
-                url.protocol !== "https:" ||
-                url.username ||
-                url.password ||
-                url.port
-            ) {
-                return;
-            }
-
-            if (
-                domaine &&
-                url.hostname !== domaine &&
-                !url.hostname.endsWith("." + domaine)
-            ) {
-                return;
-            }
-
-            const lien = document.createElement("a");
-
-            lien.href = url.href;
-            lien.textContent = libelle;
-            lien.target = "_blank";
-            lien.rel = "noopener noreferrer";
-
-            lien.classList.add("lien-professionnel");
-
-            listeLiens.appendChild(lien);
-
-        } catch {
-            // Ignorer les liens invalides
-        }
-    }
-
-    ajouterLien("🌐 Portfolio", freelance.portfolio);
-
-    ajouterLien(
-        "LinkedIn",
-        freelance.linkedin,
-        "linkedin.com"
-    );
-
-    ajouterLien(
-        "GitHub",
-        freelance.github,
-        "github.com"
-    );
-
-    // Afficher uniquement si un lien existe
-    if (listeLiens.childElementCount > 0) {
-
-        blocLiens.appendChild(titreLiens);
-        blocLiens.appendChild(listeLiens);
-
-        carte.appendChild(blocLiens);
-    }
-
-    // ==========================================
-    // COORDONNÉES PUBLIQUES V1.1
-    // ==========================================
-
-    const blocContact = document.createElement("div");
-    blocContact.classList.add("contact-freelance");
-
-    const titreContact = document.createElement("h4");
-    titreContact.textContent = "Contacter le freelance";
-
-    const listeContact = document.createElement("div");
-    listeContact.classList.add("liste-contact-freelance");
-
-    // Email professionnel autorisé
-    if (
-        typeof freelance.email_professionnel === "string" &&
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-            freelance.email_professionnel
-        )
-    ) {
-
-        const email = document.createElement("a");
-
-        email.href =
-            "mailto:" + encodeURIComponent(
-                freelance.email_professionnel
-            );
-
-        email.textContent =
-            "✉️ " + freelance.email_professionnel;
-
-        email.classList.add("lien-contact");
-
-        listeContact.appendChild(email);
-    }
-
-    // Téléphone autorisé
-    if (
-        typeof freelance.telephone === "string" &&
-        /^\+?[0-9]{7,15}$/.test(freelance.telephone)
-    ) {
-
-        const telephone = document.createElement("a");
-
-        telephone.href = "tel:" + freelance.telephone;
-
-        telephone.textContent =
-            "📞 " + freelance.telephone;
-
-        telephone.classList.add("lien-contact");
-
-        listeContact.appendChild(telephone);
-    }
-
-    // Afficher uniquement si une coordonnée existe
-    if (listeContact.childElementCount > 0) {
-
-        blocContact.appendChild(titreContact);
-        blocContact.appendChild(listeContact);
-
-        carte.appendChild(blocContact);
-    }
-
-    return carte;
-}
-
-// ==================================================
-// CHARGEMENT DES FREELANCES DEPUIS L'API
-// ==================================================
 
 let versionChargementFreelances = 0;
+
+const LIMITE_FREELANCES_ACCUEIL = 3;
 
 async function chargerFreelances() {
 
     const versionAuDepart = ++versionChargementFreelances;
+
+    const voirTousFreelances =
+        document.querySelector("#voirTousFreelances");
 
     try {
 
@@ -387,8 +198,17 @@ async function chargerFreelances() {
         // Vider les anciennes cartes
         freelancesGrid.replaceChildren();
 
-        // Créer les cartes des profils publics
-        freelances.forEach(function(freelance) {
+        // Nombre total de profils publics
+        const totalFreelances = freelances.length;
+
+        // Limiter l'accueil à trois profils
+        const apercuFreelances = freelances.slice(
+            0,
+            LIMITE_FREELANCES_ACCUEIL
+        );
+
+        // Créer les cartes de l'aperçu
+        apercuFreelances.forEach(function(freelance) {
 
             const carte = creerCarteFreelance(freelance);
 
@@ -396,8 +216,23 @@ async function chargerFreelances() {
 
         });
 
-        // Actualiser la recherche et le compteur
-        filtrerFreelances();
+        // Actualiser le compteur
+        compteurFreelances.textContent =
+            totalFreelances === 1
+                ? "1 freelance disponible"
+                : totalFreelances + " freelances disponibles";
+
+        // Message en l'absence de profils
+        aucunFreelance.hidden = totalFreelances !== 0;
+
+        // Actualiser le lien vers l'annuaire
+        if (voirTousFreelances) {
+
+            voirTousFreelances.textContent =
+                "Voir tous les freelances (" +
+                totalFreelances + ") →";
+
+        }
 
     } catch (erreur) {
 
@@ -412,504 +247,21 @@ async function chargerFreelances() {
 
         aucunFreelance.hidden = true;
 
-        console.error("Erreur chargement freelances :", erreur);
+        if (voirTousFreelances) {
+            voirTousFreelances.textContent =
+                "Voir tous les freelances";
+        }
+
+        console.error(
+            "Erreur chargement freelances :",
+            erreur
+        );
 
     }
 }
-
-// ==================================================
-// RECHERCHE DES FREELANCES
-// ==================================================
-
-function filtrerFreelances() {
-    const cartesFreelances = freelancesGrid.querySelectorAll("article");
-
-    const texteRecherche =
-        rechercheFreelance.value
-            .toLowerCase()
-            .trim();
-
-    let nombreFreelancesVisibles = 0;
-
-    cartesFreelances.forEach(function(carte) {
-
-        const nomFreelance =
-            carte.querySelector("h3")
-                .textContent
-                .toLowerCase();
-
-        const paragraphes =
-            carte.querySelectorAll("p");
-
-        const competencesFreelance =
-            paragraphes[1]
-                .textContent
-                .toLowerCase();
-
-        const correspondRecherche =
-            nomFreelance.includes(texteRecherche) ||
-            competencesFreelance.includes(
-                texteRecherche
-            );
-
-        if (correspondRecherche) {
-
-            carte.style.display = "";
-            nombreFreelancesVisibles++;
-
-        } else {
-
-            carte.style.display = "none";
-
-        }
-
-    });
-
-
-    compteurFreelances.textContent =
-        nombreFreelancesVisibles === 1
-            ? "1 freelance trouvé"
-            : nombreFreelancesVisibles
-                + " freelances trouvés";
-
-
-    aucunFreelance.hidden =
-        nombreFreelancesVisibles !== 0;
-}
-
-
-rechercheFreelance.addEventListener(
-    "input",
-    filtrerFreelances
-);
-
-
 // ==================================================
 // CANDIDATURE AUX PROJETS
 // ==================================================
-function activerCandidature(carteProjet, projet) {
-
-    const formulaireCandidature =
-        carteProjet.querySelector(
-            ".form-candidature"
-        );
-
-    const bouton =
-        carteProjet.querySelector(
-            ".postuler-projet"
-        );
-
-    const messageCandidature =
-        carteProjet.querySelector(
-            ".message-candidature"
-        );
-
-    const envoyerCandidature =
-        carteProjet.querySelector(
-            ".envoyer-candidature"
-        );
-
-    const messageSuccesCandidature =
-        carteProjet.querySelector(
-            ".message-succes-candidature"
-        );
-
-
-    // Sécurité
-    if (
-        bouton === null ||
-        formulaireCandidature === null ||
-        messageCandidature === null ||
-        envoyerCandidature === null ||
-        messageSuccesCandidature === null
-    ) {
-        return;
-    }
-// Vérifier si le projet accepte les candidatures
-const statutProjet = (projet.statut || "")
-    .trim()
-    .toLowerCase();
-
-if (statutProjet !== "ouvert") {
-
-    // Désactiver le bouton de candidature
-    bouton.disabled = true;
-
-    // Masquer le formulaire
-    formulaireCandidature.hidden = true;
-
-    // Adapter le texte du bouton
-    bouton.textContent =
-        statutProjet === "terminé" || statutProjet === "termine"
-            ? "Projet terminé"
-            : "Candidatures closes";
-
-    return;
-}
-
-    // Ouvrir / fermer
-    bouton.addEventListener(
-        "click",
-        function() {
-
-            formulaireCandidature.hidden =
-                !formulaireCandidature.hidden;
-
-            bouton.textContent =
-                formulaireCandidature.hidden
-                    ? "Postuler"
-                    : "Fermer";
-        }
-    );
-
- // Détecter la saisie dans le champ de candidature
-messageCandidature.addEventListener(
-    "input",
-    function() {
-        console.log("TEST KTT : événement input déclenché !");
-    }
-);
-
-
-    // Envoyer candidature
-    // =====================================
-// ENVOYER UNE CANDIDATURE À SQLITE
-// =====================================
-
-
-envoyerCandidature.addEventListener("click", async function(event) {
-
-    event.preventDefault();
-
-    // Vérifier les droits de candidature
-    if (
-        utilisateurConnecte?.role !== "freelance" ||
-        !candidaturesFreelanceChargees ||
-        bouton.disabled ||
-        envoyerCandidature.disabled ||
-        formulaireCandidature.hidden
-    ) {
-        return;
-    }
-
-    // Mémoriser la session actuelle
-    const versionAuDepart = versionSession;
-    const freelanceIdAuDepart = utilisateurConnecte.id;
-
-    function sessionValide() {
-        return (
-            versionSession === versionAuDepart &&
-            utilisateurConnecte?.role === "freelance" &&
-            Number(utilisateurConnecte.id) ===
-                Number(freelanceIdAuDepart)
-        );
-    }
-
-    const messageUtilisateur = messageCandidature.value.trim();
-
-    // Vérifier le message
-    if (messageUtilisateur === "") {
-        messageSuccesCandidature.textContent =
-            "Veuillez écrire un message de candidature.";
-        return;
-    }
-
-    // Vérifier le projet
-    if (!projet.id) {
-        messageSuccesCandidature.textContent =
-            "Impossible d'identifier ce projet.";
-        return;
-    }
-
-    const candidatureAPI = {
-        projet_id: Number(projet.id),
-        message: messageUtilisateur
-    };
-
-    try {
-
-        envoyerCandidature.disabled = true;
-
-        const reponse = await fetch("/candidatures", {
-            method: "POST",
-            credentials: "include",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(candidatureAPI)
-        });
-
-        const resultat = await reponse.json();
-
-        // Ignorer les réponses des anciennes sessions
-        if (!sessionValide()) {
-            return;
-        }
-
-        if (!reponse.ok) {
-
-            messageSuccesCandidature.textContent =
-                resultat.erreur || "Erreur lors de la candidature.";
-
-            if (reponse.status === 409) {
-                bouton.disabled = true;
-                await chargerMesCandidatures();
-            }
-
-            return;
-        }
-
-        // Bloquer immédiatement une nouvelle candidature
-        bouton.disabled = true;
-        bouton.textContent = "Candidature : En attente";
-
-        // Vider et fermer le formulaire
-        messageCandidature.value = "";
-        formulaireCandidature.hidden = true;
-        messageSuccesCandidature.textContent = "";
-
-        // Actualiser le compteur
-        projet.candidatures =
-            (Number(projet.candidatures) || 0) + 1;
-
-        const compteur = carteProjet.querySelector(
-            ".compteur-candidatures"
-        );
-
-        if (compteur) {
-            compteur.textContent =
-                "Candidatures : " + projet.candidatures;
-        }
-
-        // Actualiser les candidatures depuis SQLite
-        await chargerMesCandidatures();
-
-        if (!sessionValide()) {
-            return;
-        }
-
-        // Afficher temporairement la confirmation
-        const messageConfirmation =
-            document.getElementById("messageMesCandidatures");
-
-        const confirmation =
-            "Candidature enregistrée avec succès !";
-
-        if (candidaturesFreelanceChargees) {
-
-            messageConfirmation.textContent = confirmation;
-
-            setTimeout(function() {
-                if (
-                    sessionValide() &&
-                    messageConfirmation.textContent === confirmation
-                ) {
-                    messageConfirmation.textContent = "";
-                }
-            }, 2000);
-        }
-
-    } catch (erreur) {
-
-        if (!sessionValide()) {
-            return;
-        }
-
-        console.error("Erreur candidature :", erreur);
-
-        messageSuccesCandidature.textContent =
-            "Impossible de contacter le serveur.";
-
-        } finally {
-
-        envoyerCandidature.disabled = false;
-    }
-
-});
-}
-
-// ==================================================
-// AJOUT DU BOUTON POSTULER À UNE CARTE DYNAMIQUE
-// ==================================================
-
-function ajouterCandidature(carteProjet, projet) {
-
-    const boutonPostuler =
-        document.createElement("button");
-
-    boutonPostuler.textContent = "Postuler";
-
-    boutonPostuler.classList.add(
-        "postuler-projet"
-    );
-// Masquer le bouton tant que les droits ne sont pas vérifiés
-boutonPostuler.hidden = true;
-
-// Identifier ce bouton pour notre actualisation
-boutonPostuler.dataset.actionRole = "freelance";
-boutonPostuler.dataset.projetId = projet.id;
-boutonPostuler.dataset.statut = projet.statut;
-   if (
-    projet.statut === "En cours" ||
-    projet.statut === "Terminé"
-) {
-    boutonPostuler.disabled = true;
-}
-
-
-    const formulaireCandidature =
-        document.createElement("div");
-
-    formulaireCandidature.classList.add(
-        "form-candidature"
-    );
-
-    formulaireCandidature.hidden = true;
-
-
-    formulaireCandidature.innerHTML = `
-        <textarea
-            class="message-candidature"
-            placeholder="Présentez votre candidature..."
-        ></textarea>
-
-       <button type="button" class="envoyer-candidature">
-    Envoyer ma candidature
-</button>
-
-        <p class="message-succes-candidature"></p>
-    `;
-
-
-    carteProjet.appendChild(
-        boutonPostuler
-    );
-
-    carteProjet.appendChild(
-        formulaireCandidature
-    );
-    const compteurExemple =
-    carteProjet.querySelector(
-        ".compteur-candidatures"
-    );
-
-compteurExemple.textContent =
-    "Candidatures : " + projet.candidatures;
-
-activerCandidature(
-    carteProjet,
-    projet
-);
-}
-
-// ==================================================
-// SUPPRESSION D'UN PROJET SAUVEGARDÉ
-// ==================================================
-
-function ajouterSuppression(
-    carteProjet,
-    projet
-) {
-
-    const boutonSupprimer =
-        document.createElement("button");
-
-    boutonSupprimer.textContent =
-        "Supprimer";
-
-    boutonSupprimer.classList.add(
-        "btn-supprimer"
-    );
-    // Vérifier si l'utilisateur est propriétaire du projet
-const estProprietaire =
-    utilisateurConnecte?.role === "client" &&
-    Number(utilisateurConnecte.id) === Number(projet.client_id);
-
-// Masquer le bouton si l'utilisateur n'est pas propriétaire
-boutonSupprimer.hidden =
-    !estProprietaire ||
-    projet.statut?.trim().toLowerCase() !== "ouvert" ||
-    Number(projet.candidatures) !== 0;
-// Conserver les identifiants nécessaires à l'actualisation
-boutonSupprimer.dataset.clientId = projet.client_id;
-boutonSupprimer.dataset.statut = projet.statut;
-boutonSupprimer.dataset.candidatures =
-    Number(projet.candidatures);
-
-
-    boutonSupprimer.addEventListener(
-    "click",
-    async function() {
-
-            const confirmation =
-                confirm(
-                    "Voulez-vous vraiment supprimer ce projet ?"
-                );
-
-            if (!confirmation) {
-                return;
-            }
-            try {
-
-const reponse = await fetch(
-    `/projets/${projet.id}`,
-    {
-        method: "DELETE",
-        credentials: "include"
-    }
-);
-if (!reponse.ok) {
-    messageProjet.textContent =
-        "Erreur lors de la suppression du projet.";
-
-    messageProjet.classList.remove("succes");
-    messageProjet.classList.add("erreur");
-
-    return;
-}
-
-carteProjet.remove();
-
-// Afficher le message de confirmation
-messageProjet.textContent =
-    "Le projet a bien été supprimé.";
-
-messageProjet.classList.remove("erreur");
-messageProjet.classList.add("succes");
-
-// Masquer le message après 5 secondes
-setTimeout(function () {
-    if (
-        messageProjet.textContent ===
-        "Le projet a bien été supprimé."
-    ) {
-        messageProjet.textContent = "";
-    }
-}, 5000);
-
-// Actualiser la liste des projets
-filtrerProjets();
-
-// Actualiser les statistiques du client
-await chargerStatistiquesClient();
-            } catch (erreur) {
-    console.error(erreur);
-    messageProjet.textContent =
-        "Impossible de contacter le serveur.";
-    messageProjet.classList.remove("succes");
-    messageProjet.classList.add("erreur");
-} } );
-    carteProjet.appendChild(
-        boutonSupprimer
-    );
-}
-
-
-
-/* =====================================
-   STATISTIQUES DU TABLEAU DE BORD CLIENT
-===================================== */
-
 async function chargerStatistiquesClient() {
 
     console.log("Chargement des statistiques client lancé !");
@@ -1153,615 +505,9 @@ liste.appendChild(carte);
 // CRÉATION D'UNE CARTE PROJET
 // ==================================================
 
-function creerCarteProjet(projet) {
-    console.log("Projet :", projet.id);
-console.log("Propriétaire :", projet.client_id);
-console.log("Utilisateur connecté :", utilisateurConnecte);
-
-    const nouvelleCarte =
-        document.createElement("article");
-
-
-    // =========================
-    // TITRE
-    // =========================
-
-    const nouveauTitre =
-        document.createElement("h3");
-
-    nouveauTitre.textContent =
-        projet.titre;
-// =========================
-// DONNEUR DE MISSION
-// =========================
-
-const nouveauDonneur = document.createElement("p");
-
-nouveauDonneur.classList.add("donneur-projet");
-
-if (projet.nom_donneur && projet.nom_donneur.trim() !== "") {
-
-    const typeDonneur =
-        projet.type_donneur === "organisation"
-            ? "Entreprise / Organisation"
-            : "Particulier";
-
-    nouveauDonneur.textContent =
-        "Publié par : " + projet.nom_donneur + " (" + typeDonneur + ")";
-}
-
-    // =========================
-    // DESCRIPTION
-    // =========================
-
-    const nouvelleDescription =
-        document.createElement("p");
-
-    nouvelleDescription.textContent =
-        projet.description;
-
-
-    // =========================
-// BUDGET
-// =========================
-const nouveauBudget = document.createElement("p");
-
-nouveauBudget.textContent =
-    "Budget : " +
-    (projet.budget == null
-        ? "À discuter"
-        : Number(projet.budget).toLocaleString("fr-FR") + " FCFA");
-
-        // =========================
-// LOCALISATION
-// =========================
-
-const nouvelleLocalisation = document.createElement("p");
-
-if (projet.localisation && projet.localisation.trim() !== "") {
-    nouvelleLocalisation.textContent =
-        "📍 Localisation : " + projet.localisation;
-}
-
-// =========================
-// DATE DE DÉBUT DE MISSION
-// =========================
-
-const nouvelleDateDebut = document.createElement("p");
-
-if (projet.debut_mission === "À une date précise" && projet.date_precise) {
-
-    const [annee, mois, jour] = projet.date_precise.split("-");
-
-    nouvelleDateDebut.textContent =
-        "📅 Début de mission : " + jour + "/" + mois + "/" + annee;
-
-} else if (projet.debut_mission) {
-
-    nouvelleDateDebut.textContent =
-        "📅 Début de mission : " + projet.debut_mission;
-}
-    // =========================
-    // CATÉGORIE
-    // =========================
-
-    const nouvelleCategorie =
-        document.createElement("p");
-
-    nouvelleCategorie.textContent =
-        "Catégorie : "
-        + projet.categorie;
-
-    nouvelleCategorie.classList.add(
-        "categorie-projet"
-    );
-
-
-    // =========================
-    // STATUT
-    // =========================
-
-    const nouveauStatut =
-        document.createElement("p");
-
-        console.log("Statut reçu par la carte :", projet.id, projet.statut);
-
-    nouveauStatut.textContent =
-    "Statut : " + (projet.statut || "Ouvert");
-
-    nouveauStatut.classList.add(
-        "statut-projet"
-    );
-    const compteurCandidatures =
-    document.createElement("p");
-
-compteurCandidatures.textContent =
-    "Candidatures : " + (projet.candidatures || 0);
-
-compteurCandidatures.classList.add(
-    "compteur-candidatures"
-);
-const boutonVoirCandidatures =
-    document.createElement("button");
-
-boutonVoirCandidatures.textContent =
-    "Voir les candidatures";
-
-boutonVoirCandidatures.classList.add(
-    "voir-candidatures"
-);
-const listeCandidatures =
-    document.createElement("div");
-
-listeCandidatures.classList.add(
-    "liste-candidatures"
-);
-
-listeCandidatures.hidden = true;
-    // =========================
-// BOUTON CHANGER LE STATUT
-// =========================
-
-const boutonStatut =
-    document.createElement("button");
-
-boutonStatut.textContent =
-    "Terminer la mission";
-
-boutonStatut.classList.add(
-    "changer-statut"
-);
-
-
-    // =========================
-    // AJOUT DU CONTENU
-    // =========================
-
-    nouvelleCarte.appendChild(
-        nouveauTitre
-    );
-    if (nouveauDonneur.textContent !== "") {
-    nouvelleCarte.appendChild(nouveauDonneur);
-}
-
-    nouvelleCarte.appendChild(
-        nouvelleDescription
-    );
-
-   nouvelleCarte.appendChild(
-    nouveauBudget
-);
-
-// =========================
-// AJOUT DE LA LOCALISATION
-// =========================
-
-if (projet.localisation && projet.localisation.trim() !== "") {
-    nouvelleCarte.appendChild(
-        nouvelleLocalisation
-    );
-}
-
-// Afficher la date de début si elle est renseignée
-if (nouvelleDateDebut.textContent !== "") {
-    nouvelleCarte.appendChild(nouvelleDateDebut);
-}
-
-nouvelleCarte.appendChild(
-    nouvelleCategorie
-);
-
-    nouvelleCarte.appendChild(
-        nouveauStatut
-    );
-    nouvelleCarte.appendChild(
-    compteurCandidatures
-);
-nouvelleCarte.appendChild(
-    boutonVoirCandidatures
-);
-// Identifier le propriétaire du projet
-boutonVoirCandidatures.dataset.clientId = projet.client_id;
-
-// Masquer le bouton en attendant la vérification des droits
-boutonVoirCandidatures.hidden = true;
-
-nouvelleCarte.appendChild(
-    listeCandidatures
-);
-ajouterCandidature(
-    nouvelleCarte,
-    projet
-);
-
-
-const boutonPostuler =
-    nouvelleCarte.querySelector(".postuler-projet");
-
-
-boutonVoirCandidatures.addEventListener("click", async function () {
-    const versionAuDepart = versionSession;
-    const clientIdAuDepart = utilisateurConnecte?.id;
-
-    if (!listeCandidatures.hidden) {
-        listeCandidatures.hidden = true;
-        return;
-    }
-
-    listeCandidatures.hidden = false;
-    listeCandidatures.textContent = "Chargement des candidatures...";
-
-    try {
-        const reponse = await fetch(
-            `/projets/${projet.id}/candidatures`,
-            {
-                method: "GET",
-                credentials: "include"
-            }
-        );
-
-        if (!reponse.ok) {
-            throw new Error("Erreur HTTP : " + reponse.status);
-        }
-
-
-const candidatures = await reponse.json();
-
-// Ignorer une réponse provenant d'une ancienne session
-if (
-    versionSession !== versionAuDepart ||
-    utilisateurConnecte?.id !== clientIdAuDepart ||
-    utilisateurConnecte?.role !== "client" ||
-    Number(utilisateurConnecte?.id) !== Number(projet.client_id)
-) {
-    return;
-}
-
-// Actualiser le nombre de candidatures du projet
-projet.candidatures = candidatures.length;
-
-// Actualiser les données du bouton Supprimer
-const boutonSuppression =
-    nouvelleCarte.querySelector(".btn-supprimer");
-
-if (boutonSuppression) {
-    boutonSuppression.dataset.candidatures = candidatures.length;
-}
-
-// Actualiser la visibilité des boutons
-actualiserBoutonsSuppression();
-
-// Vider la liste avant son affichage
-listeCandidatures.replaceChildren();
-
-if (candidatures.length === 0) {
-    listeCandidatures.textContent =
-        "Aucune candidature pour ce projet.";
-    return;
-}
-
-        candidatures.forEach(function (candidature) {
-            const bloc = document.createElement("div");
-            bloc.classList.add("carte-candidature");
-
-            const nom = document.createElement("h4");
-            nom.textContent =
-                candidature.freelance_nom || "Freelance";
-
-            const message = document.createElement("p");
-            message.textContent =
-                "Message : " + candidature.message;
-
-
-
-
-const texte = document.createElement("p");
-texte.textContent = "Message : " + candidature.message;
-
-const statut = document.createElement("p");
-
-function afficherStatut() {
-    statut.textContent = "Statut : " + candidature.statut;
-
-    statut.classList.remove(
-        "statut-attente",
-        "statut-acceptee",
-        "statut-refusee"
-    );
-
-    if (candidature.statut === "En attente") {
-        statut.classList.add("statut-attente");
-    } else if (candidature.statut === "Acceptée") {
-        statut.classList.add("statut-acceptee");
-    } else if (candidature.statut === "Refusée") {
-        statut.classList.add("statut-refusee");
-    }
-}
-
-afficherStatut();
-
-
-
-statut.classList.add("statut-candidature");
-
-if (candidature.statut === "Acceptée") {
-    statut.classList.add("statut-acceptee");
-} else if (candidature.statut === "Refusée") {
-    statut.classList.add("statut-refusee");
-} else if (candidature.statut === "En attente") {
-    statut.classList.add("statut-attente");
-}
-
-statut.classList.add("statut-candidature");
-
-if (candidature.statut === "Acceptée") {
-    statut.classList.add("statut-acceptee");
-} else if (candidature.statut === "Refusée") {
-    statut.classList.add("statut-refusee");
-} else if (candidature.statut === "En attente") {
-    statut.classList.add("statut-attente");
-}
-
-const date = document.createElement("p");
-date.classList.add("date-candidature");
-date.textContent = "Date : " + candidature.date_candidature;
-
-bloc.appendChild(nom);
-bloc.appendChild(message);
-bloc.appendChild(statut);
-bloc.appendChild(date);
-
-
-            // ================================
-// BOUTON ACCEPTER UNE CANDIDATURE
-// ================================
-
-if (candidature.statut === "En attente") {
-
-    const boutonAccepter = document.createElement("button");
-
-    boutonAccepter.textContent = "Accepter";
-    boutonAccepter.classList.add("btn-accepter");
-
-    boutonAccepter.addEventListener("click", async function () {
-
-        const confirmation = confirm(
-            "Voulez-vous accepter cette candidature ?"
-        );
-
-        if (!confirmation) {
-            return;
-        }
-
-        boutonAccepter.disabled = true;
-
-        try {
-            const reponse = await fetch(
-                `/candidatures/${candidature.id}/accepter`,
-                {
-                    method: "PATCH",
-                    credentials: "include"
-                }
-            );
-
-            const resultat = await reponse.json();
-
-            if (!reponse.ok) {
-                throw new Error(
-                    resultat.erreur || "Impossible d'accepter la candidature."
-                );
-            }
-
-
-            candidature.statut = resultat.statut;
-afficherStatut();
-boutonAccepter.remove();
-
-// Supprimer également le bouton Refuser
-const boutonRefus = bloc.querySelector(".btn-refuser");
-
-if (boutonRefus) {
-    boutonRefus.remove();
-}
-
-
-// Actualiser le statut du projet
-projet.statut = resultat.statut_projet;
-
-// Actualiser le texte affiché
-nouveauStatut.textContent = "Statut : " + projet.statut;
-console.log("Statut après acceptation :", projet.id, nouveauStatut.textContent);
-console.log("Élément présent dans la page :", nouveauStatut.isConnected);
-
-boutonStatut.dataset.statut = projet.statut;
-boutonPostuler.dataset.statut = projet.statut;
-
-// Actualiser la visibilité des boutons
-actualiserBoutonsSuppression();
-
-// Actualiser les statistiques du client
-chargerStatistiquesClient();
-
-
-            alert("Candidature acceptée avec succès !");
-
-        } catch (erreur) {
-            console.error("Erreur acceptation :", erreur);
-            alert(erreur.message);
-            boutonAccepter.disabled = false;
-        }
-    });
-
-    bloc.appendChild(boutonAccepter);
-}
-
-if (candidature.statut === "En attente") {
-
-    const boutonRefuser = document.createElement("button");
-
-    boutonRefuser.textContent = "Refuser";
-    boutonRefuser.classList.add("btn-refuser");
-
-    boutonRefuser.addEventListener("click", async function () {
-
-        const confirmation = confirm(
-            "Voulez-vous vraiment refuser cette candidature ?"
-        );
-
-        if (!confirmation) {
-            return;
-        }
-
-        boutonRefuser.disabled = true;
-
-        try {
-            const reponse = await fetch(
-                `/candidatures/${candidature.id}/refuser`,
-                {
-                    method: "PATCH",
-                    credentials: "include"
-                }
-            );
-
-            const resultat = await reponse.json();
-
-            if (!reponse.ok) {
-                throw new Error(
-                    resultat.erreur || "Impossible de refuser la candidature."
-                );
-            }
-
-            candidature.statut = resultat.statut;
-            statut.textContent = "Statut : " + resultat.statut;
-
-            // Retirer les deux boutons après le refus
-            bloc.querySelector(".btn-accepter")?.remove();
-            boutonRefuser.remove();
-
-            alert("Candidature refusée avec succès !");
-
-        } catch (erreur) {
-            console.error("Erreur refus :", erreur);
-            alert(erreur.message);
-            boutonRefuser.disabled = false;
-        }
-    });
-
-    bloc.appendChild(boutonRefuser);
-}
-
-
-            listeCandidatures.appendChild(bloc);
-        });
-
-       } catch (erreur) {
-        // Ignorer les erreurs provenant d'une ancienne session
-        if (
-            versionSession !== versionAuDepart ||
-            utilisateurConnecte?.id !== clientIdAuDepart ||
-            utilisateurConnecte?.role !== "client" ||
-            Number(utilisateurConnecte?.id) !== Number(projet.client_id)
-        ) {
-            return;
-        }
-
-        console.error("Erreur candidatures :", erreur);
-
-        listeCandidatures.textContent =
-            "Impossible de charger les candidatures. Vérifiez votre connexion et vos autorisations.";
-    }
-});
-
-// Identifier le propriétaire du projet
-boutonStatut.dataset.clientId = projet.client_id;
-boutonStatut.dataset.statut = projet.statut;
-
-// Masquer le bouton par défaut
-boutonStatut.hidden = true;
-
-// Ajouter le bouton à la carte du projet
-nouvelleCarte.appendChild(boutonStatut);
-
-boutonStatut.addEventListener("click", async function() {
-
-// Vérifier le statut actuel du projet
-const statutActuel = projet.statut.trim().toLowerCase();
-
-// Seul un projet en cours peut être terminé manuellement
-if (statutActuel !== "en cours") {
-    return;
-}
-// Demander confirmation avant de terminer le projet
-const confirmation = window.confirm(
-    "Voulez-vous vraiment marquer ce projet comme terminé ?"
-);
-
-if (!confirmation) {
-    return;
-}
-// Préparer le nouveau statut
-const prochainStatut = "terminé";
-console.log("Statut à envoyer à SQLite :", prochainStatut);
-    try {
-const response = await fetch(`/projets/${projet.id}`, {
-    method: "PATCH",
-    credentials: "include",
-    headers: {
-        "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-        statut: prochainStatut
-    })
-});
-
-if (!response.ok) {
-    throw new Error("Impossible de modifier le statut du projet");
-}
-projet.statut = prochainStatut;
-nouveauStatut.textContent = "Statut : " + prochainStatut;
-boutonStatut.dataset.statut = prochainStatut;
-boutonPostuler.dataset.statut = prochainStatut;
-actualiserBoutonsSuppression();
-boutonPostuler.disabled = true;
-nouvelleCarte.querySelector(".form-candidature").hidden = true;
-// Actualiser automatiquement les compteurs du client
-chargerStatistiquesClient();
-} catch (erreur) {
-    console.error("Erreur lors du changement de statut :", erreur);
-    alert("Impossible de modifier le statut. Veuillez réessayer.");
-}
-});
-
-
-
-    // =========================
-    // BOUTON SUPPRIMER
-    // =========================
-
-    ajouterSuppression(
-        nouvelleCarte,
-        projet
-    );
-
-
-    // =========================
-    // CANDIDATURE
-    // =========================
-
-
-
-
-    // =========================
-    // AJOUT À LA PAGE
-    // =========================
-
-    projetsGrid.appendChild(
-        nouvelleCarte
-    );
-}
 function afficherProjetSauvegarde(projet) {
 
-    creerCarteProjet(projet);
+    projetsGrid.appendChild(creerCarteProjet(projet));
 
 }
 
@@ -2289,11 +1035,8 @@ try {
         */
 
 
-      // Affichage de la carte
-creerCarteProjet(projet);
-
-// Actualiser les droits d'affichage des boutons
-actualiserBoutonsSuppression();
+    // Recharger les missions depuis SQLite
+await chargerProjets();
         // ==================================================
 // CHARGEMENT DES PROJETS SAUVEGARDÉS
 // ==================================================
@@ -2328,278 +1071,77 @@ actualiserBoutonsSuppression();
 
 
 // ==================================================
-// RECHERCHE ET FILTRE DES PROJETS
+// COMPTEUR GLOBAL DES MISSIONS
 // ==================================================
 
 function filtrerProjets() {
 
-    const texteRecherche =
-        rechercheProjet.value
-            .toLowerCase()
-            .trim();
-
-    const categorieChoisie =
-        filtreCategorie.value;
-
-    const cartesProjets =
-        projetsGrid.querySelectorAll(
-            "article"
-        );
-
-    let nombreProjetsVisibles = 0;
-
-
-    cartesProjets.forEach(
-        function(carte) {
-
-            const titreElement =
-                carte.querySelector("h3");
-
-            const categorieCarte =
-                carte.querySelector(
-                    ".categorie-projet"
-                );
-
-
-            if (
-                titreElement === null ||
-                categorieCarte === null
-            ) {
-                return;
-            }
-
-
-            const titreCarte =
-                titreElement.textContent
-                    .toLowerCase();
-
-
-            const categorieCarteTexte =
-                categorieCarte.textContent
-                    .replace(
-                        "Catégorie : ",
-                        ""
-                    )
-                    .trim();
-
-
-            const correspondRecherche =
-                titreCarte.includes(
-                    texteRecherche
-                );
-
-
-            const correspondCategorie =
-                categorieChoisie === "tous" ||
-                categorieChoisie ===
-                    categorieCarteTexte;
-
-
-            if (
-                correspondRecherche &&
-                correspondCategorie
-            ) {
-
-                carte.style.display = "";
-                nombreProjetsVisibles++;
-
-            } else {
-
-                carte.style.display = "none";
-
-            }
-
-        }
-    );
-
+    const nombreTotal = toutesLesMissions.length;
 
     compteurProjets.textContent =
-        nombreProjetsVisibles === 1
-            ? "1 projet trouvé"
-            : nombreProjetsVisibles
-                + " projets trouvés";
+        nombreTotal === 1
+            ? "1 mission disponible"
+            : nombreTotal + " missions disponibles";
 
+    aucunProjet.hidden = nombreTotal !== 0;
 
-    aucunProjet.hidden =
-        nombreProjetsVisibles !== 0;
+    // Actualiser le lien vers l'annuaire
+    const lienAnnuaire =
+        document.getElementById("voirToutesMissions");
+
+    if (lienAnnuaire) {
+
+        lienAnnuaire.textContent =
+            "Voir toutes les missions (" + nombreTotal + ") →";
+
+    }
+
 }
 
-
-// Recherche projet
-rechercheProjet.addEventListener(
-    "input",
-    filtrerProjets
-);
-
-
-// Filtre catégorie
-filtreCategorie.addEventListener(
-    "change",
-    filtrerProjets
-);
-
-
 // ==================================================
-// AFFICHAGE INITIAL DES COMPTEURS
+// CHARGEMENT INITIAL DES FREELANCES
 // ==================================================
 
 chargerFreelances();
-filtrerProjets();
-
+// =========================
+// CHARGEMENT DES PROJETS
+// =========================
+// Aperçu des missions sur la page d'accueil
 // =========================
 // GESTION DES BOUTONS PROJETS
 // =========================
 
 function actualiserBoutonsSuppression() {
 
-    // Publication réservée aux clients connectés
     publierProjet.hidden = !(
         utilisateurConnecte?.role === "client"
     );
-    // Fermer le formulaire si l'utilisateur n'est pas client
+
     if (utilisateurConnecte?.role !== "client") {
         formProjet.hidden = true;
     }
-    // Profil professionnel réservé aux freelances connectés
-const sectionProfil = document.querySelector("#monProfilFreelance");
-const formulaireProfil = document.querySelector("#formProfilFreelance");
-const messageProfil = document.querySelector("#messageProfilFreelance");
 
-const estFreelanceConnecte =
-    utilisateurConnecte?.role === "freelance";
+    const sectionProfil = document.querySelector("#monProfilFreelance");
+    const formulaireProfil = document.querySelector("#formProfilFreelance");
+    const messageProfil = document.querySelector("#messageProfilFreelance");
 
-sectionProfil.hidden = !estFreelanceConnecte;
-
-// Réinitialiser le profil en cas de déconnexion
-// ou de connexion avec un compte client
-if (!estFreelanceConnecte) {
-    formulaireProfil.reset();
-    messageProfil.textContent = "";
-}
-
-    // Boutons réservés au client propriétaire
-    const boutonsClient = document.querySelectorAll(
-        ".btn-supprimer[data-client-id], " +
-        ".changer-statut[data-client-id], " +
-        ".voir-candidatures[data-client-id]"
-    );
-
-    boutonsClient.forEach(function(bouton) {
-
-        const estProprietaire =
-            utilisateurConnecte?.role === "client" &&
-            Number(utilisateurConnecte.id) ===
-            Number(bouton.dataset.clientId);
-
-        // Vérifier si c'est le bouton Changer le statut
-if (bouton.classList.contains("changer-statut")) {
-
-    const statutProjet =
-        bouton.dataset.statut?.trim().toLowerCase();
-
-    bouton.hidden = !(
-        estProprietaire &&
-        statutProjet === "en cours"
-    );
-
-} else if (bouton.classList.contains("btn-supprimer")) {
-
-    const statutProjet =
-        bouton.dataset.statut?.trim().toLowerCase();
-
-    const nombreCandidatures =
-        Number(bouton.dataset.candidatures);
-
-    bouton.hidden = !(
-        estProprietaire &&
-        statutProjet === "ouvert" &&
-        nombreCandidatures === 0
-    );
-
-} else {
-
-    bouton.hidden = !estProprietaire;
-
-}
-
-    });
-
-    // Boutons réservés aux freelances
-    const boutonsPostuler = document.querySelectorAll(
-        ".postuler-projet[data-action-role='freelance']"
-    );
-boutonsPostuler.forEach(function(bouton) {
-
-    const estFreelance =
+    const estFreelanceConnecte =
         utilisateurConnecte?.role === "freelance";
 
-    bouton.hidden = !estFreelance;
+    sectionProfil.hidden = !estFreelanceConnecte;
 
-   if (!estFreelance || !candidaturesFreelanceChargees) {
-
-    bouton.hidden = true;
-
-    const formulaire = bouton.closest("article")
-        ?.querySelector(".form-candidature");
-
-    if (formulaire) {
-        formulaire.hidden = true;
-
-        formulaire.querySelectorAll("textarea").forEach(function(champ) {
-            champ.value = "";
-        });
+    if (!estFreelanceConnecte) {
+        formulaireProfil.reset();
+        messageProfil.textContent = "";
     }
 
-    return;
-}
-
-    // Rechercher une candidature pour cette mission
-    const candidature = candidaturesFreelance.find(
-        function(candidature) {
-            return Number(candidature.projet_id) ===
-                Number(bouton.dataset.projetId);
-        }
-    );
-
-       // Vérifier le statut de la mission
-    const statutProjet = (bouton.dataset.statut || "")
-        .trim()
-        .toLowerCase();
-
-    // Bloquer une nouvelle candidature
-    if (candidature) {
-        bouton.disabled = true;
-        bouton.textContent = "Candidature : " + candidature.statut;
-
-    } else if (
-        statutProjet === "terminé" ||
-        statutProjet === "termine"
-    ) {
-        bouton.disabled = true;
-        bouton.textContent = "Projet terminé";
-
-    } else if (statutProjet !== "ouvert") {
-        bouton.disabled = true;
-        bouton.textContent = "Candidatures closes";
-
-    } else {
-        bouton.disabled = false;
-        bouton.textContent = "Postuler";
-    }
-
-});
-
-
+    actualiserBoutonsMissions();
 
 }
 
-// =========================
-// CHARGEMENT DES PROJETS
-// =========================
+const LIMITE_MISSIONS_ACCUEIL = 3;
 
-// =========================
-// CHARGEMENT DES PROJETS
-// =========================
+let toutesLesMissions = [];
 
 async function chargerProjets() {
 
@@ -2613,17 +1155,24 @@ async function chargerProjets() {
 
         const projets = await reponse.json();
 
-        // Vider les anciennes cartes pour éviter les doublons
+        // Conserver toutes les missions
+        toutesLesMissions = projets;
+
+        // Vider les anciennes cartes
         projetsGrid.replaceChildren();
 
-        projets.forEach((projet) => {
+        // Afficher trois missions maximum
+        projets.slice(0, LIMITE_MISSIONS_ACCUEIL)
+            .forEach((projet) => {
 
-            projet.candidatures =
-                Number(projet.candidatures) || 0;
+                projet.candidatures =
+                    Number(projet.candidatures) || 0;
 
-            creerCarteProjet(projet);
+                projetsGrid.appendChild(
+                    creerCarteProjet(projet)
+                );
 
-        });
+            });
 
         // Actualiser les boutons
         actualiserBoutonsSuppression();
@@ -2643,8 +1192,6 @@ async function chargerProjets() {
 
 // Charger les projets au démarrage de la page
 chargerProjets();
-
-
 
 
     // =========================

@@ -1,0 +1,310 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="Découvrez les missions disponibles sur KërTech Talent et trouvez des opportunités adaptées à vos compétences.">
+
+    <title>Annuaire des missions - KërTech Talent</title>
+
+    <link rel="icon" href="images/logo-kertech.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+    <!-- =========================
+         EN-TÊTE
+    ========================== -->
+
+    <header>
+
+        <div class="identite-kertech">
+
+            <img
+                src="images/logo-kertech.png"
+                alt="Logo KërTech Talent"
+                class="logo-kertech"
+            >
+
+            <h1>KërTech Talent</h1>
+
+        </div>
+
+        <button
+            id="menuBurger"
+            class="menu-burger"
+            type="button"
+            aria-label="Ouvrir le menu"
+            aria-controls="navigationPrincipale"
+            aria-expanded="false"
+        >
+            ☰
+        </button>
+
+        <nav id="navigationPrincipale">
+
+            <a href="/#accueil">Accueil</a>
+
+            <a href="freelances.html">Freelances</a>
+
+            <a href="missions.html" aria-current="page">
+                Offres
+            </a>
+
+            <a href="/#connexion">Mon espace</a>
+
+        </nav>
+
+    </header>
+
+
+    <!-- =========================
+         ANNUAIRE DES MISSIONS
+    ========================== -->
+
+    <main>
+
+        <section id="projets" class="page-annuaire">
+
+            <div class="entete-annuaire">
+
+                <h2>Annuaire des missions</h2>
+
+                <p>
+                    Découvrez les opportunités proposées
+                    sur KërTech Talent et trouvez les missions
+                    adaptées à vos compétences.
+                </p>
+
+            </div>
+
+
+            <!-- =========================
+                 RECHERCHE ET FILTRES
+            ========================== -->
+
+            <div class="filtres-annuaire">
+
+                <div class="champ-filtre">
+
+                    <label for="rechercheProjet">
+                        Rechercher une mission
+                    </label>
+
+                    <input
+                        type="search"
+                        id="rechercheProjet"
+                        placeholder="Titre, description..."
+                    >
+
+                </div>
+
+
+                <div class="champ-filtre">
+
+                    <label for="filtreCategorie">
+                        Catégorie
+                    </label>
+
+                    <select id="filtreCategorie">
+
+                        <option value="">
+                            Toutes les catégories
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="champ-filtre">
+
+                    <label for="filtreLocalisation">
+                        Localisation
+                    </label>
+
+                    <select id="filtreLocalisation">
+
+                        <option value="">
+                            Toutes les localisations
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <button
+                    type="button"
+                    id="reinitialiserFiltres"
+                    class="btn-annuaire"
+                >
+                    Réinitialiser
+                </button>
+
+            </div>
+
+
+            <!-- =========================
+                 COMPTEUR ET MESSAGES
+            ========================== -->
+
+            <p
+                id="compteurProjets"
+                role="status"
+                aria-live="polite"
+            >
+                Chargement des missions...
+            </p>
+
+            <p id="aucunProjet" hidden>
+                Aucune mission ne correspond à votre recherche.
+            </p>
+
+            <p
+                id="messageProjet"
+                role="status"
+                aria-live="polite"
+            ></p>
+
+
+            <!-- =========================
+                 PUBLICATION D'UNE MISSION
+            ========================== -->
+
+            <div class="actions-annuaire">
+
+                <a
+                    href="/#projets"
+                    id="publierProjet"
+                    class="btn-annuaire"
+                    hidden
+                >
+                    Proposer une mission
+                </a>
+
+            </div>
+
+
+            <!-- =========================
+                 CARTES DES MISSIONS
+            ========================== -->
+
+            <div class="cards-grid" id="projetsGrid">
+
+                <!-- Cartes générées depuis l'API -->
+
+            </div>
+
+
+            <!-- =========================
+                 PAGINATION
+            ========================== -->
+
+            <div
+                id="paginationMissions"
+                class="pagination-annuaire"
+                hidden
+            >
+
+                <button
+                    type="button"
+                    id="pagePrecedente"
+                    class="btn-annuaire"
+                >
+                    ← Précédent
+                </button>
+
+                <span id="numeroPage" aria-live="polite">
+                    Page 1 sur 1
+                </span>
+
+                <button
+                    type="button"
+                    id="pageSuivante"
+                    class="btn-annuaire"
+                >
+                    Suivant →
+                </button>
+
+            </div>
+
+
+            <!-- RETOUR À L'ACCUEIL -->
+
+            <div class="actions-annuaire">
+
+                <a href="/" class="btn-annuaire">
+                    Retour à l'accueil
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- =========================
+         PIED DE PAGE
+    ========================== -->
+
+    <footer>
+
+        <p>
+            © 2026 KërTech Talent - Tous droits réservés.
+        </p>
+
+        <nav>
+
+            <a href="/mentions-legales.html">
+                Mentions légales
+            </a>
+
+            <a href="/confidentialite.html">
+                Confidentialité
+            </a>
+
+            <a href="/conditions-utilisation.html">
+                Conditions d'utilisation
+            </a>
+
+            <a href="/#contactKTT">
+                Contact
+            </a>
+
+        </nav>
+
+    </footer>
+
+
+    <!-- =========================
+         JAVASCRIPT
+    ========================== -->
+
+    <script src="cartes-missions.js?v=1"></script>
+
+    <script src="missions.js?v=1"></script>
+
+</body>
+
+</html>
