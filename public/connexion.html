@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Connexion - KërTech Talent</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="page-reinitialisation">
+
+    <main class="carte-reinitialisation">
+
+        <a href="/" class="marque-reinitialisation">
+            KërTech Talent
+        </a>
+
+        <h1>Connexion</h1>
+
+        <p>
+            Connectez-vous pour accéder à votre espace
+            KërTech Talent.
+        </p>
+
+        <form id="formConnexion">
+
+            <label for="emailConnexion">
+                Adresse email :
+            </label>
+
+            <input
+                type="email"
+                id="emailConnexion"
+                name="email"
+                autocomplete="email"
+                required
+            >
+
+            <label for="motDePasseConnexion">
+                Mot de passe :
+            </label>
+
+            <input
+                type="password"
+                id="motDePasseConnexion"
+                name="mot_de_passe"
+                autocomplete="current-password"
+                required
+            >
+
+            <button type="submit" id="btnConnexion" disabled>
+                Se connecter
+            </button>
+
+            <a href="mot-de-passe-oublie.html"
+               class="lien-mot-de-passe-oublie">
+                Mot de passe oublié ?
+            </a>
+
+            <p id="messageConnexion"
+               aria-live="polite"></p>
+
+        </form>
+
+        <div class="alternative-authentification">
+
+            <p>Vous n'avez pas encore de compte ?</p>
+
+            <a href="inscription.html">
+                Créer un compte
+            </a>
+
+        </div>
+
+        <a href="/" class="lien-mot-de-passe-oublie">
+            Retour à l'accueil
+        </a>
+
+       </main>
+
+    <script src="connexion.js" defer></script>
+
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
+
+    <title>Nouveau mot de passe - KërTech Talent</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="page-reinitialisation">
+
+    <main class="carte-reinitialisation">
+
+        <a href="/" class="marque-reinitialisation">
+            KërTech Talent
+        </a>
+
+        <h1>Nouveau mot de passe</h1>
+
+        <p>
+            Choisissez un nouveau mot de passe
+            pour sécuriser votre compte.
+        </p>
+
+        <form id="formNouveauMotDePasse">
+
+            <label for="nouveauMotDePasse">
+                Nouveau mot de passe :
+            </label>
+
+            <input
+                type="password"
+                id="nouveauMotDePasse"
+                autocomplete="new-password"
+                minlength="12"
+                aria-describedby="aideNouveauMotDePasse"
+                required
+            >
+
+            <small id="aideNouveauMotDePasse"
+                   class="aide-mot-de-passe">
+                Votre mot de passe doit contenir au minimum
+                12 caractères et ne pas dépasser 72 octets.
+            </small>
+
+            <label for="confirmationMotDePasse">
+                Confirmer le mot de passe :
+            </label>
+
+            <input
+                type="password"
+                id="confirmationMotDePasse"
+                autocomplete="new-password"
+                minlength="12"
+                required
+            >
+
+            <button type="submit" id="btnNouveauMotDePasse">
+                Réinitialiser mon mot de passe
+            </button>
+
+        </form>
+
+        <p id="messageNouveauMotDePasse"
+           role="status"
+           aria-live="polite"></p>
+
+        <a href="mot-de-passe-oublie.html"
+           class="lien-mot-de-passe-oublie">
+            Demander un nouveau lien
+        </a>
+
+        <a href="connexion.html"
+           class="lien-mot-de-passe-oublie">
+            Retour à la connexion
+        </a>
+
+    </main>
+
+    <script src="reinitialiser-mot-de-passe.js" defer></script>
+
+</body>
+</html>

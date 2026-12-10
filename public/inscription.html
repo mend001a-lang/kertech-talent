@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Créer un compte - KërTech Talent</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="page-reinitialisation">
+
+    <main class="carte-reinitialisation carte-inscription">
+
+        <a href="/" class="marque-reinitialisation">
+            KërTech Talent
+        </a>
+
+        <h1>Créer un compte</h1>
+
+        <p>
+            Rejoignez notre communauté de freelances
+            et de donneurs de missions.
+        </p>
+
+        <form id="formInscription" novalidate>
+
+            <label for="nomInscription">
+                Prénom et nom :
+            </label>
+
+            <input
+                type="text"
+                id="nomInscription"
+                name="nom"
+                autocomplete="name"
+                required
+            >
+
+            <label for="emailInscription">
+                Adresse email :
+            </label>
+
+            <input
+                type="email"
+                id="emailInscription"
+                name="email"
+                autocomplete="email"
+                required
+            >
+
+            <label for="motDePasseInscription">
+                Mot de passe :
+            </label>
+
+            <input
+                type="password"
+                id="motDePasseInscription"
+                name="mot_de_passe"
+                minlength="12"
+                autocomplete="new-password"
+                aria-describedby="aideMotDePasse"
+                required
+            >
+
+            <small id="aideMotDePasse"
+                   class="aide-mot-de-passe">
+                Votre mot de passe doit contenir au minimum
+                12 caractères. Privilégiez une combinaison
+                de lettres, de chiffres et de caractères spéciaux.
+            </small>
+
+            <label for="roleInscription">
+                Vous souhaitez :
+            </label>
+
+            <select
+                id="roleInscription"
+                name="role"
+                required
+            >
+                <option value="">
+                    Choisissez votre profil
+                </option>
+
+                <option value="freelance">
+                    Trouver des missions (Freelance)
+                </option>
+
+                <option value="client">
+                    Proposer des missions
+                </option>
+            </select>
+
+            <p class="information-juridique">
+
+                L'inscription est réservée aux personnes majeures.
+
+                En créant votre compte, vous acceptez les
+
+                <a href="/conditions-utilisation.html"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    conditions générales d'utilisation
+                </a>
+
+                et reconnaissez avoir pris connaissance de notre
+
+                <a href="/confidentialite.html"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    politique de confidentialité
+                </a>.
+
+            </p>
+
+            <button type="submit" id="btnInscription" disabled>
+                Créer mon compte
+            </button>
+
+            <p id="messageInscription"
+               aria-live="polite"></p>
+
+        </form>
+
+        <div class="alternative-authentification">
+
+            <p>Vous avez déjà un compte ?</p>
+
+            <a href="connexion.html">
+                Se connecter
+            </a>
+
+        </div>
+
+        <a href="/" class="lien-mot-de-passe-oublie">
+            Retour à l'accueil
+        </a>
+
+        </main>
+
+    <script src="inscription.js" defer></script>
+
+</body>
+</html>

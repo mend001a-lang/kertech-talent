@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Mot de passe oublié - KërTech Talent</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="page-reinitialisation">
+
+    <main class="carte-reinitialisation">
+
+        <a href="/" class="marque-reinitialisation">
+            KërTech Talent
+        </a>
+
+        <h1>Mot de passe oublié ?</h1>
+
+        <p>
+            Renseignez l'adresse email associée à votre compte.
+            Nous vous enverrons un lien pour réinitialiser
+            votre mot de passe.
+        </p>
+
+        <form id="formMotDePasseOublie">
+
+            <label for="emailReinitialisation">
+                Adresse email :
+            </label>
+
+            <input
+                type="email"
+                id="emailReinitialisation"
+                name="email"
+                autocomplete="email"
+                maxlength="254"
+                placeholder="Votre adresse email"
+                required
+            >
+
+            <button type="submit" id="btnReinitialisation">
+                Envoyer le lien
+            </button>
+
+            <p id="messageReinitialisation"
+               role="status"
+               aria-live="polite"></p>
+
+        </form>
+
+        <a href="connexion.html" class="lien-mot-de-passe-oublie">
+            Retour à la connexion
+        </a>
+
+    </main>
+
+    <script src="mot-de-passe-oublie.js" defer></script>
+
+</body>
+</html>

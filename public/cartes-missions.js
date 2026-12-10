@@ -516,7 +516,8 @@ nouveauBudget.textContent =
     "Budget : " +
     (projet.budget == null
         ? "À discuter"
-        : Number(projet.budget).toLocaleString("fr-FR") + " FCFA");
+      : Number(projet.budget).toLocaleString("fr-FR") +
+    (projet.devise === "EUR" ? " €" : " FCFA"));
 
         // =========================
 // LOCALISATION

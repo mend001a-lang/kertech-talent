@@ -6,6 +6,7 @@ const sqlite3 = require("sqlite3").verbose();
 const initialiserDatabase = require("./initialiser-db");
 const bcrypt = require("bcrypt");
 const { rateLimit } = require("express-rate-limit");
+const crypto = require("node:crypto");
 const session = require("express-session");
 const SQLiteStore = require("./sqlite-session-store");
 
@@ -119,6 +120,59 @@ app.use(session({
         maxAge: 24 * 60 * 60 * 1000
     }
 }));
+// =====================================
+// VÉRIFICATION DES SESSIONS UTILISATEUR
+// =====================================
+
+app.use((req, res, next) => {
+
+    if (!req.session.userId) {
+        return next();
+    }
+
+    db.get(
+        "SELECT version_session FROM utilisateurs WHERE id = ?",
+        [req.session.userId],
+        (err, utilisateur) => {
+
+            if (err) {
+                console.error("Erreur vérification session.");
+
+                return res.status(500).json({
+                    erreur: "Erreur interne du serveur."
+                });
+            }
+
+            const versionSession = req.session.versionSession ?? 0;
+
+            if (
+                !utilisateur ||
+                versionSession !== utilisateur.version_session
+            ) {
+                return req.session.destroy((err) => {
+
+                    if (err) {
+                        console.error("Erreur destruction session.");
+
+                        return res.status(500).json({
+                            erreur: "Erreur interne du serveur."
+                        });
+                    }
+
+                    res.clearCookie("kertech.sid", {
+                        path: "/"
+                    });
+
+                    return res.status(401).json({
+                        erreur: "Votre session a expiré. Veuillez vous reconnecter."
+                    });
+                });
+            }
+
+            next();
+        }
+    );
+});
 
 // =====================================
 // AUTHENTIFICATION ADMINISTRATEUR
@@ -516,6 +570,56 @@ function initialiserProfilsFreelances() {
     }); // Fermeture Promise
 
 } // Fermeture initialiserProfilsFreelances
+
+// =====================================
+// MIGRATION DEVISE DES MISSIONS
+// =====================================
+
+function initialiserDeviseProjets() {
+
+    return new Promise((resolve, reject) => {
+
+        db.all("PRAGMA table_info(projets)", (err, colonnes) => {
+
+            if (err) {
+                return reject(err);
+            }
+
+            // Vérifier si la colonne devise existe déjà
+            const deviseExiste = colonnes.some(
+                colonne => colonne.name === "devise"
+            );
+
+            if (deviseExiste) {
+                console.log("Colonne devise déjà présente !");
+                return resolve();
+            }
+
+            // Ajouter la devise aux missions existantes
+            db.run(`
+                ALTER TABLE projets
+                ADD COLUMN devise TEXT NOT NULL DEFAULT 'XOF'
+                CHECK (devise IN ('XOF', 'EUR'))
+            `, (err) => {
+
+                if (err) {
+                    console.error(
+                        "Erreur migration devise :",
+                        err.message
+                    );
+                    return reject(err);
+                }
+
+                console.log("Colonne devise ajoutée avec succès !");
+                resolve();
+
+            });
+
+        });
+
+    });
+
+}
 // =====================================
 // ACCUEIL
 // =====================================
@@ -525,8 +629,239 @@ app.get("/", (req, res) => {
         root: __dirname + "/public"
     });
 });
+// =====================================
+// CONSULTER SES NOTIFICATIONS MISSIONS
+// =====================================
 
+app.get("/notifications-missions", (req, res) => {
 
+    if (!req.session.userId) {
+        return res.status(401).json({
+            erreur: "Vous devez être connecté."
+        });
+    }
+
+    db.get(
+        `SELECT role, notifications_missions
+         FROM utilisateurs
+         WHERE id = ?`,
+        [req.session.userId],
+        (err, utilisateur) => {
+
+            if (err) {
+                return res.status(500).json({
+                    erreur: "Impossible de récupérer vos préférences."
+                });
+            }
+
+            if (!utilisateur || utilisateur.role !== "freelance") {
+                return res.status(403).json({
+                    erreur: "Accès réservé aux freelances."
+                });
+            }
+
+            return res.status(200).json({
+                notifications_missions: utilisateur.notifications_missions
+            });
+        }
+    );
+});
+// =====================================
+// MODIFIER SES NOTIFICATIONS MISSIONS
+// =====================================
+// Générer un jeton de désabonnement signé
+
+function genererJetonDesabonnement(valeurAbonnement) {
+
+    const secret = process.env.NOTIFICATIONS_SECRET;
+
+    if (!secret) {
+        throw new Error("Configuration des notifications manquante.");
+    }
+
+    return crypto
+        .createHmac("sha256", secret)
+        .update("ktt-desabonnement:" + valeurAbonnement)
+        .digest("hex");
+}
+app.put("/notifications-missions", (req, res) => {
+
+    if (!req.session.userId) {
+        return res.status(401).json({
+            erreur: "Vous devez être connecté."
+        });
+    }
+
+    db.get(
+        "SELECT role FROM utilisateurs WHERE id = ?",
+        [req.session.userId],
+        (err, utilisateur) => {
+
+            if (err) {
+                return res.status(500).json({
+                    erreur: "Erreur de vérification du compte."
+                });
+            }
+
+            if (!utilisateur || utilisateur.role !== "freelance") {
+                return res.status(403).json({
+                    erreur: "Accès réservé aux freelances."
+                });
+            }
+
+            const { notifications_missions } = req.body || {};
+
+            if (
+                notifications_missions !== 0 &&
+                notifications_missions !== 1
+            ) {
+                return res.status(400).json({
+                    erreur: "Préférence de notification invalide."
+                });
+            }
+
+            if (
+                notifications_missions === 1 &&
+                !process.env.NOTIFICATIONS_SECRET
+            ) {
+                return res.status(503).json({
+                    erreur: "Service de notification temporairement indisponible."
+                });
+            }
+
+            const valeurAbonnement = notifications_missions === 1
+                ? crypto.randomBytes(32).toString("hex")
+                : null;
+
+            const sql = `
+                UPDATE utilisateurs
+                SET
+                    jeton_desabonnement_hash = CASE
+                        WHEN ? = 0 THEN NULL
+
+                        WHEN notifications_missions = 1
+                        AND jeton_desabonnement_hash IS NOT NULL
+                        THEN jeton_desabonnement_hash
+
+                        ELSE ?
+                    END,
+
+                    notifications_missions = ?
+
+                WHERE id = ?
+                AND role = 'freelance'
+            `;
+
+            db.run(
+                sql,
+                [
+                    notifications_missions,
+                    valeurAbonnement,
+                    notifications_missions,
+                    req.session.userId
+                ],
+                function (err) {
+
+                    if (err) {
+                        return res.status(500).json({
+                            erreur: "Impossible de modifier vos préférences."
+                        });
+                    }
+
+                    if (this.changes !== 1) {
+                        return res.status(404).json({
+                            erreur: "Compte introuvable."
+                        });
+                    }
+
+                    return res.status(200).json({
+
+                        message: notifications_missions === 1
+                            ? "Notifications activées avec succès !"
+                            : "Notifications désactivées avec succès !",
+
+                        notifications_missions
+                    });
+                }
+            );
+        }
+    );
+});
+// =====================================
+// DÉSABONNEMENT DES NOTIFICATIONS
+// =====================================
+
+app.post("/notifications-missions/desabonnement", (req, res) => {
+
+    const { valeurAbonnement, jeton } = req.body || {};
+
+    // Vérification des données reçues
+    if (
+        typeof valeurAbonnement !== "string" ||
+        typeof jeton !== "string" ||
+        !/^[a-f0-9]{64}$/.test(valeurAbonnement) ||
+        !/^[a-f0-9]{64}$/.test(jeton)
+    ) {
+        return res.status(400).json({
+            erreur: "Lien de désabonnement invalide."
+        });
+    }
+
+   // Vérification de la configuration
+if (!process.env.NOTIFICATIONS_SECRET) {
+    return res.status(503).json({
+        erreur: "Service de notification temporairement indisponible."
+    });
+}
+
+// Génération du jeton attendu
+const jetonAttendu = genererJetonDesabonnement(valeurAbonnement);
+
+    // Comparaison sécurisée des jetons
+    const jetonValide = crypto.timingSafeEqual(
+        Buffer.from(jeton, "hex"),
+        Buffer.from(jetonAttendu, "hex")
+    );
+
+    if (!jetonValide) {
+        return res.status(400).json({
+            erreur: "Lien de désabonnement invalide."
+        });
+    }
+
+    // Désactivation des notifications
+    const sql = `
+        UPDATE utilisateurs
+        SET notifications_missions = 0,
+            jeton_desabonnement_hash = NULL
+        WHERE jeton_desabonnement_hash = ?
+        AND role = 'freelance'
+        AND notifications_missions = 1
+    `;
+
+    db.run(sql, [valeurAbonnement], function (err) {
+
+        if (err) {
+            console.error("Erreur désabonnement :", err);
+
+            return res.status(500).json({
+                erreur: "Impossible de désactiver les notifications."
+            });
+        }
+
+        if (this.changes === 0) {
+            return res.status(400).json({
+                erreur: "Lien invalide ou déjà utilisé."
+            });
+        }
+
+        return res.status(200).json({
+            message: "Vous êtes désabonné des notifications de missions."
+        });
+
+    });
+
+});
 // =====================================
 // CONSULTER SON PROFIL FREELANCE
 // =====================================
@@ -951,6 +1286,7 @@ app.get("/freelances", (req, res) => {
 // =====================================
 // INSCRIPTION
 // =====================================
+
 const limiteurInscription = rateLimit({
     windowMs: 60 * 60 * 1000,
     limit: 5,
@@ -958,6 +1294,29 @@ const limiteurInscription = rateLimit({
     legacyHeaders: false,
     message: {
         erreur: "Trop de tentatives d'inscription. Réessayez dans une heure."
+    }
+});
+const limiteurNouveauMotDePasse = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        erreur: "Trop de tentatives. Réessayez dans 15 minutes."
+    }
+});
+
+// =====================================
+// RÉINITIALISATION DU MOT DE PASSE
+// =====================================
+
+const limiteurReinitialisation = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        erreur: "Trop de demandes de réinitialisation. Réessayez dans 15 minutes."
     }
 });
 
@@ -1028,6 +1387,749 @@ async function envoyerNotificationAdmin(sujet, message) {
     }
 }
 
+async function notifierFreelancesNouvelleMission(mission) {
+
+    try {
+
+        const origine = process.env.APP_ORIGIN;
+        const secret = process.env.NOTIFICATIONS_SECRET;
+
+        if (!origine || !secret) {
+            console.warn("Configuration des notifications incomplète.");
+            return;
+        }
+
+        const freelances = await new Promise((resolve, reject) => {
+
+            db.all(
+                `SELECT id, nom, email, jeton_desabonnement_hash
+                 FROM utilisateurs
+                 WHERE role = 'freelance'
+                 AND notifications_missions = 1
+                 AND jeton_desabonnement_hash IS NOT NULL`,
+                [],
+                (err, lignes) => {
+
+                    if (err) {
+                        return reject(err);
+                    }
+
+                    resolve(lignes);
+                }
+            );
+        });
+
+        let totalEnvoyes = 0;
+
+        for (const freelance of freelances) {
+
+            const valeurAbonnement =
+                freelance.jeton_desabonnement_hash;
+
+            if (!/^[a-f0-9]{64}$/.test(valeurAbonnement)) {
+                continue;
+            }
+
+            // Vérifier que l'abonnement est toujours actif
+            const abonnementActif = await new Promise((resolve, reject) => {
+
+                db.get(
+                    `SELECT id FROM utilisateurs
+                     WHERE id = ?
+                     AND role = 'freelance'
+                     AND notifications_missions = 1
+                     AND jeton_desabonnement_hash = ?`,
+                    [freelance.id, valeurAbonnement],
+                    (err, ligne) => {
+
+                        if (err) {
+                            return reject(err);
+                        }
+
+                        resolve(Boolean(ligne));
+                    }
+                );
+            });
+
+            if (!abonnementActif) {
+                continue;
+            }
+
+            const jeton =
+                genererJetonDesabonnement(valeurAbonnement);
+
+            const lien = new URL(
+                "/desabonnement.html",
+                origine
+            );
+
+            lien.searchParams.set(
+                "valeurAbonnement",
+                valeurAbonnement
+            );
+
+            lien.searchParams.set("jeton", jeton);
+
+            const envoiReussi = await envoyerEmailNouvelleMission(
+                freelance,
+                mission,
+                lien.toString()
+            );
+
+            if (envoiReussi) {
+                totalEnvoyes++;
+            }
+        }
+
+        console.log(
+            `Notifications missions envoyées : ${totalEnvoyes}/${freelances.length}`
+        );
+
+    } catch (err) {
+
+        console.error(
+            "Erreur lors des notifications freelances :",
+            err.message
+        );
+    }
+}
+
+// =====================================
+// ENVOI EMAIL DE BIENVENUE FREELANCE
+// =====================================
+
+async function envoyerEmailBienvenue(destinataire) {
+
+    try {
+
+        const apiKey = process.env.BREVO_API_KEY;
+        const email = process.env.CONTACT_EMAIL;
+        const nom = process.env.CONTACT_NAME || "KërTech Talent";
+        const origine = process.env.APP_ORIGIN;
+
+        if (!apiKey || !email || !origine) {
+
+            console.warn(
+                "Email de bienvenue : configuration incomplète."
+            );
+
+            return false;
+        }
+
+        const lienPlateforme = new URL("/", origine).toString();
+
+        const message = `Bonjour ${destinataire.nom},
+
+Bienvenue sur KërTech Talent !
+
+Nous sommes heureux de vous accueillir au sein de notre
+communauté de talents indépendants.
+
+Pour profiter pleinement de la plateforme :
+
+1. Complétez votre profil avec vos compétences et expériences.
+
+2. Rendez votre profil public pour permettre aux donneurs
+de missions de découvrir votre talent.
+
+3. Activez les notifications depuis votre espace personnel
+pour recevoir un email dès qu'une nouvelle mission est publiée.
+
+Ces options restent entièrement facultatives.
+
+Accédez à votre espace personnel :
+
+${lienPlateforme}
+
+Merci pour votre confiance et bienvenue dans cette aventure !
+
+L'équipe KërTech Talent
+
+Révéler les talents, créer des opportunités.`;
+
+        const reponse = await fetch(
+            "https://api.brevo.com/v3/smtp/email",
+            {
+                method: "POST",
+
+                headers: {
+                    "accept": "application/json",
+                    "content-type": "application/json",
+                    "api-key": apiKey
+                },
+
+                body: JSON.stringify({
+
+                    sender: {
+                        name: nom,
+                        email: email
+                    },
+
+                    to: [
+                        { email: destinataire.email }
+                    ],
+
+                    subject: "Bienvenue sur KërTech Talent !",
+
+                    textContent: message,
+
+                    tags: ["bienvenue-freelance"]
+
+                }),
+
+                signal: AbortSignal.timeout(15000)
+            }
+        );
+
+        if (!reponse.ok) {
+
+            console.error(
+                "Erreur email de bienvenue :",
+                reponse.status
+            );
+
+            return false;
+        }
+
+        console.log("Email de bienvenue accepté par Brevo.");
+
+        return true;
+
+    } catch (err) {
+
+        console.error(
+            "Erreur technique email de bienvenue."
+        );
+
+        return false;
+    }
+}
+// =====================================
+// ENVOI EMAIL NOUVELLE MISSION
+// =====================================
+
+async function envoyerEmailNouvelleMission(
+    destinataire,
+    mission,
+    lienDesabonnement
+) {
+
+    try {
+
+        const apiKey = process.env.BREVO_API_KEY;
+        const email = process.env.CONTACT_EMAIL;
+        const nom = process.env.CONTACT_NAME || "KërTech Talent";
+        const origine = process.env.APP_ORIGIN;
+
+        if (!apiKey || !email || !origine || !lienDesabonnement) {
+
+            console.warn(
+                "Notification mission : configuration incomplète."
+            );
+
+            return false;
+        }
+
+        const lienMissions = new URL(
+            "/missions.html",
+            origine
+        ).toString();
+
+       const budget = mission.budget == null
+    ? "À discuter"
+    : Number(mission.budget).toLocaleString("fr-FR") +
+        (mission.devise === "EUR" ? " €" : " FCFA");
+
+        const localisation =
+            mission.localisation || "Non précisée";
+
+        const message = `Bonjour ${destinataire.nom},
+
+Une nouvelle mission vient d'être publiée sur KërTech Talent !
+
+Titre : ${mission.titre}
+Catégorie : ${mission.categorie}
+Localisation : ${localisation}
+Budget : ${budget}
+
+Découvrez les missions disponibles :
+
+${lienMissions}
+
+À bientôt,
+
+L'équipe KërTech Talent
+
+----------------------------------------
+
+Vous recevez cet email car vous avez activé les
+notifications des nouvelles missions.
+
+Pour vous désabonner :
+
+${lienDesabonnement}`;
+
+        const reponse = await fetch(
+            "https://api.brevo.com/v3/smtp/email",
+            {
+                method: "POST",
+
+                headers: {
+                    "accept": "application/json",
+                    "content-type": "application/json",
+                    "api-key": apiKey
+                },
+
+                body: JSON.stringify({
+
+                    sender: {
+                        name: nom,
+                        email: email
+                    },
+
+                    to: [
+                        { email: destinataire.email }
+                    ],
+
+                    subject: "KTT - Nouvelle mission disponible",
+
+                    textContent: message,
+
+                    tags: ["nouvelle-mission"]
+
+                }),
+
+                signal: AbortSignal.timeout(15000)
+            }
+        );
+
+        if (!reponse.ok) {
+
+            console.error(
+                "Erreur notification mission :",
+                reponse.status
+            );
+
+            return false;
+        }
+
+        return true;
+
+    } catch (err) {
+
+        console.error(
+            "Erreur technique notification mission."
+        );
+
+        return false;
+    }
+}
+
+// Envoi du lien de réinitialisation du mot de passe
+
+async function envoyerEmailReinitialisation(destinataire, lien) {
+
+    try {
+
+        const apiKey = process.env.BREVO_API_KEY;
+        const email = process.env.CONTACT_EMAIL;
+        const nom = process.env.CONTACT_NAME || "KërTech Talent";
+
+        if (!apiKey || !email) {
+            console.warn("Réinitialisation KTT : configuration manquante.");
+            return false;
+        }
+
+        const message = `Bonjour,
+
+Vous avez demandé la réinitialisation de votre mot de passe
+sur KërTech Talent.
+
+Pour définir un nouveau mot de passe, cliquez sur le lien suivant :
+
+${lien}
+
+Ce lien est valable pendant 30 minutes et ne peut être utilisé
+qu'une seule fois.
+
+Si vous n'êtes pas à l'origine de cette demande,
+vous pouvez ignorer ce message.
+
+À bientôt,
+
+L'équipe KërTech Talent`;
+
+        const reponse = await fetch(
+            "https://api.brevo.com/v3/smtp/email",
+            {
+                method: "POST",
+
+                headers: {
+                    "accept": "application/json",
+                    "content-type": "application/json",
+                    "api-key": apiKey
+                },
+
+                body: JSON.stringify({
+                    sender: {
+                        name: nom,
+                        email: email
+                    },
+
+                    to: [
+                        { email: destinataire }
+                    ],
+
+                    subject: "KTT - Réinitialisation de votre mot de passe",
+
+                    textContent: message,
+
+                    tags: ["reinitialisation-mot-de-passe"]
+                }),
+
+                signal: AbortSignal.timeout(15000)
+            }
+        );
+
+        if (!reponse.ok) {
+            console.error(
+                "Erreur email de réinitialisation :",
+                reponse.status
+            );
+
+            return false;
+        }
+
+        console.log("Email de réinitialisation accepté par Brevo.");
+
+        return true;
+
+    } catch (err) {
+
+        console.error("Erreur technique email de réinitialisation.");
+
+        return false;
+    }
+}
+// =====================================
+// MOT DE PASSE OUBLIÉ
+// =====================================
+
+app.post("/mot-de-passe-oublie", limiteurReinitialisation, (req, res) => {
+
+    const { email } = req.body || {};
+
+    const emailValide = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (
+        typeof email !== "string" ||
+        email.trim().length > 254 ||
+        !emailValide.test(email.trim())
+    ) {
+        return res.status(400).json({
+            erreur: "Veuillez renseigner une adresse email valide."
+        });
+    }
+
+    const emailNormalise = email.trim().toLowerCase();
+
+    const messageGenerique =
+        "Si un compte correspond à cette adresse email, vous recevrez un lien de réinitialisation.";
+
+    const origine = process.env.APP_ORIGIN;
+
+    if (!origine) {
+        console.error("Configuration APP_ORIGIN manquante.");
+
+        return res.status(503).json({
+            erreur: "Service temporairement indisponible."
+        });
+    }
+
+    // Réponse identique pour tous les comptes
+    res.status(200).json({
+        message: messageGenerique
+    });
+
+    db.get(
+        "SELECT id, email FROM utilisateurs WHERE email = ?",
+        [emailNormalise],
+        (err, utilisateur) => {
+
+            if (err) {
+                console.error("Erreur recherche réinitialisation.");
+                return;
+            }
+
+            if (!utilisateur) {
+                return;
+            }
+
+            // Génération du jeton secret
+            const jeton = crypto.randomBytes(32).toString("hex");
+
+            // Empreinte SHA-256 du jeton
+            const jetonHash = crypto
+                .createHash("sha256")
+                .update(jeton)
+                .digest("hex");
+
+            const maintenant = Date.now();
+
+            // Expiration dans 30 minutes
+            const expiration = maintenant + 30 * 60 * 1000;
+
+            // Délai minimum entre deux demandes pour un compte
+            const seuilRenouvellement =
+                maintenant + 29 * 60 * 1000;
+
+            const sql = `
+                INSERT INTO reinitialisations_mot_de_passe
+                    (utilisateur_id, jeton_hash, expiration)
+                VALUES (?, ?, ?)
+
+                ON CONFLICT(utilisateur_id) DO UPDATE SET
+                    jeton_hash = excluded.jeton_hash,
+                    expiration = excluded.expiration
+
+                WHERE reinitialisations_mot_de_passe.expiration <= ?
+            `;
+
+            db.run(
+                sql,
+                [
+                    utilisateur.id,
+                    jetonHash,
+                    expiration,
+                    seuilRenouvellement
+                ],
+                function (err) {
+
+                    if (err) {
+                        console.error("Erreur stockage du jeton.");
+                        return;
+                    }
+
+                    if (this.changes === 0) {
+                        return;
+                    }
+
+                    const lien = new URL(
+                        "/reinitialiser-mot-de-passe.html",
+                        origine
+                    );
+
+                    lien.hash = "jeton=" + jeton;
+
+                    void envoyerEmailReinitialisation(
+                        utilisateur.email,
+                        lien.toString()
+                    );
+                }
+            );
+        }
+    );
+});
+// =====================================
+// RÉINITIALISER LE MOT DE PASSE
+// =====================================
+
+app.post(
+    "/reinitialiser-mot-de-passe",
+    limiteurNouveauMotDePasse,
+    async (req, res) => {
+
+        const { jeton, mot_de_passe } = req.body || {};
+
+        // 1. Validation du jeton
+
+        if (
+            typeof jeton !== "string" ||
+            !/^[a-f0-9]{64}$/.test(jeton)
+        ) {
+            return res.status(400).json({
+                erreur: "Lien de réinitialisation invalide ou expiré."
+            });
+        }
+
+        // 2. Validation du nouveau mot de passe
+
+        if (
+            typeof mot_de_passe !== "string" ||
+            mot_de_passe.trim() === "" ||
+            mot_de_passe.length < 12
+        ) {
+            return res.status(400).json({
+                erreur: "Le mot de passe doit contenir au moins 12 caractères."
+            });
+        }
+
+        if (Buffer.byteLength(mot_de_passe, "utf8") > 72) {
+            return res.status(400).json({
+                erreur: "Le mot de passe ne doit pas dépasser 72 octets."
+            });
+        }
+
+        let dbTransaction = null;
+        let transactionActive = false;
+
+        try {
+
+            // 3. Calcul de l'empreinte du jeton
+
+            const jetonHash = crypto
+                .createHash("sha256")
+                .update(jeton)
+                .digest("hex");
+
+            // 4. Vérification préliminaire du jeton
+
+            const jetonValide = await new Promise((resolve, reject) => {
+                db.get(
+                    `SELECT utilisateur_id
+                     FROM reinitialisations_mot_de_passe
+                     WHERE jeton_hash = ?
+                     AND expiration > ?`,
+                    [jetonHash, Date.now()],
+                    (err, resultat) => {
+                        if (err) return reject(err);
+                        resolve(resultat);
+                    }
+                );
+            });
+
+            if (!jetonValide) {
+                return res.status(400).json({
+                    erreur: "Lien de réinitialisation invalide ou expiré."
+                });
+            }
+
+            // 5. Hachage du nouveau mot de passe
+
+            const motDePasseHash = await bcrypt.hash(
+                mot_de_passe,
+                12
+            );
+
+            // 6. Ouverture d'une connexion dédiée
+
+            await new Promise((resolve, reject) => {
+                dbTransaction = new sqlite3.Database(
+                    cheminDB,
+                    sqlite3.OPEN_READWRITE,
+                    (err) => {
+                        if (err) {
+                            dbTransaction = null;
+                            return reject(err);
+                        }
+
+                        resolve();
+                    }
+                );
+            });
+
+            dbTransaction.configure("busyTimeout", 5000);
+
+            const executer = (sql, parametres = []) => {
+                return new Promise((resolve, reject) => {
+                    dbTransaction.run(
+                        sql,
+                        parametres,
+                        function (err) {
+                            if (err) return reject(err);
+                            resolve(this.changes);
+                        }
+                    );
+                });
+            };
+
+            // 7. Démarrage de la transaction
+
+            await executer("PRAGMA foreign_keys = ON");
+            await executer("BEGIN IMMEDIATE TRANSACTION");
+
+            transactionActive = true;
+
+            // 8. Modification du mot de passe
+            // et invalidation des anciennes sessions
+
+            const modifications = await executer(
+                `UPDATE utilisateurs
+                 SET mot_de_passe = ?,
+                     version_session = version_session + 1
+                 WHERE id = (
+                     SELECT utilisateur_id
+                     FROM reinitialisations_mot_de_passe
+                     WHERE jeton_hash = ?
+                     AND expiration > ?
+                 )`,
+                [motDePasseHash, jetonHash, Date.now()]
+            );
+
+            if (modifications !== 1) {
+
+                await executer("ROLLBACK");
+                transactionActive = false;
+
+                return res.status(400).json({
+                    erreur: "Lien de réinitialisation invalide ou expiré."
+                });
+            }
+
+            // 9. Suppression du jeton utilisé
+
+            const suppressions = await executer(
+                `DELETE FROM reinitialisations_mot_de_passe
+                 WHERE jeton_hash = ?`,
+                [jetonHash]
+            );
+
+            if (suppressions !== 1) {
+                throw new Error("Consommation du jeton impossible.");
+            }
+
+            // 10. Validation définitive
+
+            await executer("COMMIT");
+            transactionActive = false;
+
+            return res.status(200).json({
+                message: "Votre mot de passe a été réinitialisé avec succès. Vous pouvez maintenant vous connecter."
+            });
+
+        } catch (err) {
+
+            if (dbTransaction && transactionActive) {
+
+                await new Promise((resolve) => {
+                    dbTransaction.run("ROLLBACK", (erreur) => {
+                        if (erreur) {
+                            console.error("Erreur annulation transaction.");
+                        }
+
+                        resolve();
+                    });
+                });
+            }
+
+            console.error("Erreur réinitialisation du mot de passe.");
+
+            return res.status(500).json({
+                erreur: "Impossible de réinitialiser le mot de passe. Veuillez réessayer."
+            });
+
+        } finally {
+
+            if (dbTransaction) {
+                dbTransaction.close((err) => {
+                    if (err) {
+                        console.error("Erreur fermeture connexion dédiée.");
+                    }
+                });
+            }
+        }
+    }
+);
 app.post("/inscription", limiteurInscription, async (req, res) => {
     const { nom, email, mot_de_passe, role } = req.body || {};
 
@@ -1088,11 +2190,11 @@ app.post("/inscription", limiteurInscription, async (req, res) => {
                 if (err) {
                     console.error(err.message);
 
-                    if (err.code === "SQLITE_CONSTRAINT") {
-                        return res.status(409).json({
-                            erreur: "Cet email est déjà utilisé ou les données sont invalides."
-                        });
-                    }
+                   if (err.code === "SQLITE_CONSTRAINT") {
+    return res.status(409).json({
+        erreur: "Impossible de créer votre compte. Vérifiez vos informations. Si vous possédez déjà un compte, essayez de vous connecter."
+    });
+}
 
                     return res.status(500).json({
                         erreur: "Erreur lors de la création du compte."
@@ -1120,6 +2222,16 @@ Date : ${new Date().toISOString()}
 
 KërTech Talent - Notification automatique`
 );
+
+// Envoyer un email de bienvenue uniquement aux freelances
+if (role === "freelance") {
+
+    void envoyerEmailBienvenue({
+        nom: nom.trim(),
+        email: email.trim().toLowerCase()
+    });
+
+}
 
 return;
             }
@@ -1168,8 +2280,8 @@ if (Buffer.byteLength(mot_de_passe, "utf8") > 72) {
         erreur: "Le mot de passe ne doit pas dépasser 72 octets."
     });
 }
-    const sql = `
-    SELECT id, nom, role, mot_de_passe
+ const sql = `
+    SELECT id, nom, role, mot_de_passe, version_session
     FROM utilisateurs
     WHERE email = ?
 `;
@@ -1223,6 +2335,7 @@ if (Buffer.byteLength(mot_de_passe, "utf8") > 72) {
                 }
 
                 req.session.userId = utilisateur.id;
+req.session.versionSession = utilisateur.version_session;
 
                 req.session.save((err) => {
                     if (err) {
@@ -1306,6 +2419,7 @@ app.get("/projets", (req, res) => {
             p.titre,
             p.description,
             p.budget,
+            p.devise,
             p.categorie,
             p.statut,
             p.client_id,
@@ -1509,10 +2623,12 @@ app.post("/projets", limiteurPublication, (req, res) => {
 
             // 3. Récupérer les informations du projet
            // 3. Récupérer les informations du projet
+// 3. Récupérer les informations du projet
 const {
     titre,
     description,
     budget,
+    devise = "XOF",
     categorie,
     localisation,
     debutMission,
@@ -1587,6 +2703,14 @@ if (
 
         telephoneDonneurNormalise = numeroNormalise;
     }
+}
+// Vérifier la devise du budget
+const devisesAutorisees = ["XOF", "EUR"];
+
+if (!devisesAutorisees.includes(devise)) {
+    return res.status(400).json({
+        erreur: "Veuillez choisir une devise valide."
+    });
 }
 
 // Vérifier le budget facultatif
@@ -1722,6 +2846,7 @@ db.run(
          titre,
          description,
          budget,
+         devise,
          categorie,
          statut,
          client_id,
@@ -1732,25 +2857,26 @@ db.run(
          nom_donneur,
          telephone_donneur
      )
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
-        titre.trim(),
-        description.trim(),
-        budgetNombre,
-        categorie ?? null,
-        "ouvert",
-        req.session.userId,
-        typeof localisation === "string"
-            ? localisation.trim()
-            : null,
-        debutMission || null,
-        debutMission === "À une date précise"
-            ? datePrecise
-            : null,
-        type_donneur,
-nom_donneur.trim(),
-telephoneDonneurNormalise
-    ],
+    titre.trim(),
+    description.trim(),
+    budgetNombre,
+    devise,
+    categorie ?? null,
+    "ouvert",
+    req.session.userId,
+    typeof localisation === "string"
+        ? localisation.trim()
+        : null,
+    debutMission || null,
+    debutMission === "À une date précise"
+        ? datePrecise
+        : null,
+    type_donneur,
+    nom_donneur.trim(),
+    telephoneDonneurNormalise
+],
     function (err) {
 
         if (err) {
@@ -1763,9 +2889,10 @@ telephoneDonneurNormalise
 
                 const projetId = this.lastID;
 
-        const budgetNotification = budgetNombre === null
-            ? "À discuter"
-            : budgetNombre.toLocaleString("fr-FR") + " FCFA";
+       const budgetNotification = budgetNombre === null
+    ? "À discuter"
+    : budgetNombre.toLocaleString("fr-FR") +
+        (devise === "EUR" ? " €" : " FCFA");
 
         res.status(201).json({
             message: "Projet créé avec succès !",
@@ -1784,6 +2911,24 @@ Date : ${new Date().toISOString()}
 
 KërTech Talent - Notification automatique`
         );
+
+        // Notifier les freelances abonnés
+        void notifierFreelancesNouvelleMission({
+
+            id: projetId,
+
+            titre: titre.trim(),
+
+            categorie: categorie ?? "Non précisée",
+
+            budget: budgetNombre,
+            devise: devise,
+
+            localisation: typeof localisation === "string"
+                ? localisation.trim()
+                : null
+
+        });
 
         return;
     }
@@ -2985,6 +4130,7 @@ app.get("/client/statistiques", (req, res) => {
 // Initialiser les tables avant de démarrer le serveur
 initialiserDatabase(db)
     .then(() => initialiserProfilsFreelances())
+    .then(() => initialiserDeviseProjets())
     .then(() => new Promise((resolve, reject) => {
         storeSessions.initialiser((err) => {
             if (err) return reject(err);

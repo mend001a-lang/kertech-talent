@@ -1372,112 +1372,7 @@ header h1 {
         font-size: 22px;
     }
 }
-/* =========================
-   EXEMPLES DE MISSIONS
-========================== */
 
-.missions-demo {
-    max-width: 1100px;
-    margin: 50px auto;
-    padding: 30px 20px;
-    box-sizing: border-box;
-}
-
-.missions-demo h2 {
-    text-align: center;
-    color: #1F2937;
-    margin-bottom: 15px;
-}
-
-.intro-demo {
-    text-align: center;
-    color: #4B5563;
-    margin-bottom: 30px;
-}
-
-.grille-demo {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 25px;
-}
-
-.carte-demo {
-    background-color: #FFFFFF;
-    padding: 25px;
-    border-radius: 12px;
-    border: 1px solid #E5E7EB;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
-    text-align: left;
-}
-
-.carte-demo h3 {
-    color: #1F2937;
-    margin: 15px 0;
-}
-
-.carte-demo p {
-    margin: 12px 0;
-    line-height: 1.6;
-}
-
-.categorie-demo {
-    display: inline-block;
-    background-color: #F3F4F6;
-    color: #374151;
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.budget-demo {
-    color: #047857;
-    font-size: 22px;
-    font-weight: 700;
-}
-
-.statut-demo {
-    display: inline-block;
-    background-color: #D1FAE5;
-    color: #065F46;
-    padding: 8px 14px;
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.carte-demo .mention-demo {
-    color: #6B7280;
-    font-size: 13px;
-    font-style: italic;
-}
-
-.avertissement-demo {
-    text-align: center;
-    color: #6B7280;
-    font-size: 13px;
-    margin-top: 25px;
-}
-
-/* RESPONSIVE MOBILE */
-
-@media (max-width: 768px) {
-
-    .missions-demo {
-        margin: 25px auto;
-        padding: 20px 15px;
-    }
-
-    .grille-demo {
-        grid-template-columns: 1fr;
-        gap: 20px;
-    }
-
-    .carte-demo {
-        padding: 20px;
-    }
-
-}
 /* =========================
    CONTACT WHATSAPP
 ========================== */
@@ -2227,4 +2122,423 @@ section.page-annuaire {
         padding: 14px 10px;
     }
 
+}
+/* Aide à la création du mot de passe */
+
+.aide-mot-de-passe {
+    display: block;
+    font-size: 13px;
+    color: #4B5563;
+    line-height: 1.5;
+    margin-top: 5px;
+    margin-bottom: 15px;
+}
+/* =========================
+   MOT DE PASSE OUBLIÉ
+========================= */
+
+.lien-mot-de-passe-oublie {
+    display: block;
+    text-align: center;
+    margin-top: 15px;
+    margin-bottom: 10px;
+    color: #1F2937;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: underline;
+    transition: color 0.3s ease;
+}
+
+.lien-mot-de-passe-oublie:hover {
+    color: #047857;
+}
+/* =========================
+   PAGES DE RÉINITIALISATION
+========================= */
+
+.page-reinitialisation {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: #F9FAFB;
+    box-sizing: border-box;
+}
+
+.carte-reinitialisation {
+    width: 100%;
+    max-width: 460px;
+    padding: 35px;
+    background: #FFFFFF;
+    border-radius: 16px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+    box-sizing: border-box;
+}
+
+.marque-reinitialisation {
+    display: block;
+    text-align: center;
+    font-size: 24px;
+    font-weight: 700;
+    color: #047857;
+    text-decoration: none;
+    margin-bottom: 25px;
+}
+
+.carte-reinitialisation h1 {
+    font-size: 25px;
+    color: #1F2937;
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+.carte-reinitialisation p {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #4B5563;
+}
+
+.carte-reinitialisation form {
+    width: 100%;
+    max-width: none;
+    margin: 20px 0;
+    padding: 0;
+    box-shadow: none;
+    background: transparent;
+}
+
+.carte-reinitialisation input {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+    box-sizing: border-box;
+}
+
+.carte-reinitialisation button {
+    width: 100%;
+    min-height: 45px;
+    background: #00DF89;
+    color: #1F2937;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.carte-reinitialisation button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.carte-reinitialisation .message-reinitialisation-succes {
+    color: #047857;
+}
+
+.carte-reinitialisation .message-reinitialisation-erreur {
+    color: #B91C1C;
+}
+
+@media (max-width: 600px) {
+    .carte-reinitialisation {
+        padding: 25px 20px;
+    }
+
+    .carte-reinitialisation h1 {
+        font-size: 22px;
+    }
+}
+.carte-reinitialisation form[hidden] {
+    display: none;
+}
+/* =========================
+   PAGES D'AUTHENTIFICATION
+========================= */
+
+.carte-inscription {
+    max-width: 500px;
+}
+
+.carte-inscription select {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+    box-sizing: border-box;
+}
+
+.carte-inscription .information-juridique {
+    font-size: 12px;
+    line-height: 1.6;
+    margin: 20px 0;
+    color: #4B5563;
+}
+
+.alternative-authentification {
+    text-align: center;
+    border-top: 1px solid #E5E7EB;
+    padding-top: 20px;
+    margin-top: 20px;
+}
+
+.alternative-authentification p {
+    margin-bottom: 8px;
+}
+
+.alternative-authentification a {
+    color: #047857;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+/* =========================
+   ACCÈS AU COMPTE KTT
+========================= */
+
+#accesCompte {
+    text-align: center;
+}
+
+#accesCompte[hidden] {
+    display: none;
+}
+
+.actions-compte {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin: 20px 0;
+}
+
+#espaceUtilisateur {
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+
+    .actions-compte {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .actions-compte a {
+        text-align: center;
+    }
+
+}
+#btnDeconnexion[hidden],
+#espaceUtilisateur[hidden] {
+    display: none;
+}
+/* =========================
+   NOTIFICATIONS FREELANCE
+========================= */
+
+#notificationsFreelance {
+    max-width: 800px;
+    margin: 40px auto;
+    padding: 25px 20px;
+    box-sizing: border-box;
+}
+
+#notificationsFreelance[hidden] {
+    display: none;
+}
+
+#notificationsFreelance h2 {
+    text-align: center;
+    color: #1F2937;
+}
+
+#notificationsFreelance > p {
+    text-align: center;
+    color: #4B5563;
+}
+
+#formNotificationsMissions {
+    max-width: 650px;
+    margin: 20px auto;
+}
+
+.preference-notification {
+    background-color: #F9FAFB;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.preference-notification label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    line-height: 1.6;
+    cursor: pointer;
+}
+
+.preference-notification input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin: 3px 0 0;
+    accent-color: #047857;
+}
+
+.preference-notification p {
+    font-size: 13px;
+    color: #4B5563;
+    line-height: 1.6;
+    margin-top: 12px;
+}
+
+#enregistrerNotifications {
+    width: 100%;
+    min-height: 45px;
+    background-color: #00DF89;
+    color: #1F2937;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#enregistrerNotifications:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#messageNotificationsMissions {
+    text-align: center;
+    margin-top: 15px;
+}
+
+@media (max-width: 768px) {
+
+    #notificationsFreelance {
+        margin: 25px auto;
+        padding: 20px 15px;
+    }
+
+    .preference-notification {
+        padding: 15px;
+    }
+
+}
+/* =========================================
+   PAGE DE DÉSABONNEMENT AUX NOTIFICATIONS
+========================================= */
+
+.page-desabonnement {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #F9FAFB;
+    color: #1F2937;
+    font-family: "Inter", Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.conteneur-desabonnement {
+    width: 100%;
+    max-width: 550px;
+    padding: 25px;
+    box-sizing: border-box;
+    text-align: center;
+}
+
+.logo-desabonnement {
+    width: 180px;
+    max-width: 100%;
+    height: auto;
+    margin-bottom: 30px;
+}
+
+.carte-desabonnement {
+    background-color: #FFFFFF;
+    padding: 35px;
+    border-radius: 16px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+.carte-desabonnement h1 {
+    font-size: 25px;
+    margin-bottom: 20px;
+    color: #1F2937;
+}
+
+.carte-desabonnement p {
+    color: #4B5563;
+    line-height: 1.7;
+    margin-bottom: 20px;
+}
+
+#confirmerDesabonnement {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 8px;
+    background-color: #00DF89;
+    color: #1F2937;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+#confirmerDesabonnement:hover:not(:disabled) {
+    background-color: #00C779;
+}
+
+#confirmerDesabonnement:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#messageDesabonnement {
+    margin-top: 20px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.carte-desabonnement a {
+    display: inline-block;
+    margin-top: 15px;
+    color: #1F2937;
+    text-decoration: underline;
+}
+
+.conteneur-desabonnement footer {
+    margin-top: 25px;
+    padding: 15px 0;
+    font-size: 13px;
+    color: #6B7280;
+    background: transparent;
+    text-align: center;
+}
+
+.conteneur-desabonnement footer p {
+    margin: 0;
+    color: #6B7280;
+}
+
+/* Responsive mobile */
+
+@media (max-width: 600px) {
+
+    .conteneur-desabonnement {
+        padding: 15px;
+    }
+
+    .carte-desabonnement {
+        padding: 25px 20px;
+    }
+
+    .carte-desabonnement h1 {
+        font-size: 22px;
+    }
+
+    .logo-desabonnement {
+        width: 150px;
+    }
 }

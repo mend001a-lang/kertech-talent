@@ -797,6 +797,8 @@ const nomDonneur =
 
         const budget =
             budgetProjet.value;
+            const devise =
+    document.getElementById("deviseProjet").value;
 
         const categorie =
             categorieProjet.value;
@@ -928,6 +930,7 @@ const projetAPI = {
     titre: titre.trim(),
     description: description.trim(),
     budget: budget.trim() === "" ? null : Number(budget),
+    devise: devise,
     categorie: categorie,
     localisation: localisation,
 
@@ -1193,210 +1196,176 @@ async function chargerProjets() {
 // Charger les projets au démarrage de la page
 chargerProjets();
 
+// =====================================
+// NOTIFICATIONS DES NOUVELLES MISSIONS
+// =====================================
 
-    // =========================
-// INSCRIPTION KËRTECH TALENT
-// =========================
+const notificationsFreelance = document.getElementById(
+    "notificationsFreelance"
+);
 
-const formInscription = document.getElementById("formInscription");
-formInscription.addEventListener("submit", function(event) {
+const formNotificationsMissions = document.getElementById(
+    "formNotificationsMissions"
+);
 
-    event.preventDefault();
-    const nomUtilisateur = document.getElementById("nomInscription").value.trim();
-    const emailUtilisateur = document.getElementById("emailInscription").value.trim();
-    const motDePasseUtilisateur = document.getElementById("motDePasseInscription").value;
-    const roleUtilisateur = document.getElementById("roleInscription").value;
-    // Vérification du format de l'adresse email
-const emailValide = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const notificationsMissions = document.getElementById(
+    "notificationsMissions"
+);
 
-if (!emailValide.test(emailUtilisateur)) {
-    const messageInscription = document.getElementById("messageInscription");
+const enregistrerNotifications = document.getElementById(
+    "enregistrerNotifications"
+);
 
-    messageInscription.textContent = "Veuillez saisir une adresse email valide.";
-    messageInscription.style.color = "red";
+const messageNotificationsMissions = document.getElementById(
+    "messageNotificationsMissions"
+);
 
-    return;
-}
+// Charger la préférence enregistrée
 
-console.log("Nom saisi :", nomUtilisateur);
-console.log("Email saisi :", emailUtilisateur);
-console.log("Mot de passe récupéré :", motDePasseUtilisateur.length, "caractères");
-console.log("Rôle choisi :", roleUtilisateur);
-const donneesInscription = {
-    nom: nomUtilisateur,
-    email: emailUtilisateur,
-    mot_de_passe: motDePasseUtilisateur,
-    role: roleUtilisateur
-};
-fetch("/inscription", {
-    method: "POST",
-    headers: {
-        "Content-Type": "application/json"
-    },
-    body: JSON.stringify(donneesInscription)
-})
-.then(async function(response) {
-    const resultat = await response.json();
+async function chargerNotificationsMissions() {
 
-    if (!response.ok) {
-        throw new Error(resultat.erreur || "Erreur lors de l'inscription.");
+    if (utilisateurConnecte?.role !== "freelance") {
+        return;
     }
 
-    return resultat;
-})
+    const versionAuDepart = versionSession;
 
-.then(function(resultat) {
-    const messageInscription = document.getElementById("messageInscription");
+    notificationsFreelance.hidden = false;
+    notificationsMissions.checked = false;
+    notificationsMissions.disabled = true;
+    enregistrerNotifications.disabled = true;
 
-    messageInscription.textContent = resultat.message;
-    messageInscription.style.color = "green";
+    messageNotificationsMissions.textContent = "Chargement...";
+    messageNotificationsMissions.style.color = "#4B5563";
 
-    formInscription.reset();
+    try {
 
-    // Effacer le message après 5 secondes
-    setTimeout(function() {
+        const reponse = await fetch("/notifications-missions", {
+            credentials: "include",
+            cache: "no-store"
+        });
 
-        console.log("TEST : délai de 5 secondes terminé");
+        const resultat = await reponse.json();
 
-        if (messageInscription.textContent === resultat.message) {
-            messageInscription.textContent = "";
+        if (versionAuDepart !== versionSession) {
+            return;
         }
 
-    }, 5000);
+        if (!reponse.ok) {
+            throw new Error(resultat.erreur);
+        }
 
-})
-.catch(function(erreur) {
+        notificationsMissions.checked =
+            resultat.notifications_missions === 1;
 
-    const messageInscription = document.getElementById("messageInscription");
+        notificationsMissions.disabled = false;
+        enregistrerNotifications.disabled = false;
 
-    messageInscription.textContent = erreur.message;
-    messageInscription.style.color = "red";
+        messageNotificationsMissions.textContent = "";
 
-});
+    } catch (erreur) {
 
-});
-// =========================
-// CONNEXION KËRTECH TALENT
-// =========================
+        if (versionAuDepart !== versionSession) {
+            return;
+        }
 
-const formConnexion = document.getElementById("formConnexion");
-formConnexion.addEventListener("submit", function(event) {
+        messageNotificationsMissions.textContent =
+            "Impossible de charger vos préférences.";
+
+        messageNotificationsMissions.style.color = "red";
+    }
+}
+
+// Enregistrer la préférence
+
+formNotificationsMissions.addEventListener("submit", async function (event) {
+
     event.preventDefault();
-    const emailConnexion = document.getElementById("emailConnexion").value.trim();
-    const motDePasseConnexion = document.getElementById("motDePasseConnexion").value;
-    const donneesConnexion = {
-    email: emailConnexion,
-    mot_de_passe: motDePasseConnexion
-};
-fetch("/connexion", {
-    method: "POST",
-    credentials: "include",
-    headers: {
-        "Content-Type": "application/json"
-    },
-    body: JSON.stringify(donneesConnexion)
-})
-.then(response => response.json())
-.then(data => {
-    const messageConnexion = document.getElementById("messageConnexion");
 
-    messageConnexion.textContent = data.message || data.erreur;
-    messageConnexion.style.color = data.erreur ? "red" : "green";
+    if (
+        utilisateurConnecte?.role !== "freelance" ||
+        enregistrerNotifications.disabled
+    ) {
+        return;
+    }
 
-   // Si la connexion est réussie
-if (data.utilisateur && !data.erreur) {
+    const versionAuDepart = versionSession;
 
-    // Vérifier que le masquage est exécuté
-    console.log("Connexion réussie : masquage du formulaire");
+    const preference = notificationsMissions.checked ? 1 : 0;
 
-    formConnexion.hidden = true;
+    notificationsMissions.disabled = true;
+    enregistrerNotifications.disabled = true;
 
-    console.log("Formulaire masqué :", formConnexion.hidden);
+    messageNotificationsMissions.textContent = "Enregistrement...";
+    messageNotificationsMissions.style.color = "#4B5563";
 
-    btnDeconnexion.hidden = false;
+    try {
 
-// Récupérer les éléments HTML
-const espaceUtilisateur = document.getElementById("espaceUtilisateur");
-const bienvenueUtilisateur = document.getElementById("bienvenueUtilisateur");
-const roleUtilisateur = document.getElementById("roleUtilisateur");
+        const reponse = await fetch("/notifications-missions", {
+            method: "PUT",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                notifications_missions: preference
+            })
+        });
 
-// Afficher l'espace utilisateur
-espaceUtilisateur.hidden = false;
+        const resultat = await reponse.json();
 
-// Afficher le nom de l'utilisateur
-bienvenueUtilisateur.textContent =
-    "Bonjour " + data.utilisateur.nom + " 👋";
+        if (versionAuDepart !== versionSession) {
+            return;
+        }
 
+        if (!reponse.ok) {
+            throw new Error(resultat.erreur);
+        }
 
- // Mémoriser l'utilisateur connecté
- utilisateurConnecte = data.utilisateur;
- versionSession++;
+        notificationsMissions.checked =
+            resultat.notifications_missions === 1;
+messageNotificationsMissions.textContent = resultat.message;
+messageNotificationsMissions.style.color = "green";
 
- // Réinitialiser les candidatures de la session précédente
-candidaturesFreelance = [];
-candidaturesFreelanceChargees = false;
+// Annuler le minuteur précédent
+clearTimeout(minuterieNotifications);
 
- // Actualiser les boutons selon le nouvel utilisateur
- actualiserBoutonsSuppression();
+// Effacer le message après 5 secondes
+minuterieNotifications = setTimeout(() => {
 
- // Vérification temporaire
- console.log("Utilisateur connecté :", utilisateurConnecte);
+    if (versionAuDepart === versionSession) {
+        messageNotificationsMissions.textContent = "";
+    }
 
+}, 5000);
 
-// Personnaliser l'espace selon le rôle
-if (data.utilisateur.role === "freelance") {
+    } catch (erreur) {
 
-    roleUtilisateur.textContent =
-        "Espace Freelance : bienvenue sur KërTech Talent !";
+        if (versionAuDepart !== versionSession) {
+            return;
+        }
+         clearTimeout(minuterieNotifications);
+        messageNotificationsMissions.textContent =
+            erreur.message || "Impossible d'enregistrer vos préférences.";
 
-    // Afficher les candidatures
-    document.getElementById("mesCandidatures").hidden = false;
+        messageNotificationsMissions.style.color = "red";
 
-    // Masquer le tableau de bord client
-    document.getElementById("dashboardClient").hidden = true;
+    } finally {
 
-   // Charger les candidatures du freelance
-chargerMesCandidatures();
+        if (versionAuDepart === versionSession) {
 
-// Charger le profil professionnel du freelance
-chargerMonProfil();
+            notificationsMissions.disabled = false;
+            enregistrerNotifications.disabled = false;
 
-} else if (data.utilisateur.role === "client") {
+        }
+    }
 
-    roleUtilisateur.textContent =
-        "Espace Client : gérez vos projets sur KërTech Talent !";
-
-    // Masquer les candidatures freelance
-    document.getElementById("mesCandidatures").hidden = true;
-
-    // Afficher le tableau de bord client
-    document.getElementById("dashboardClient").hidden = false;
-
-    // Charger les statistiques du client
-    chargerStatistiquesClient();
-
-    // Charger les candidatures reçues du client
-    chargerCandidaturesClient();
-}
-    // Rendre l'espace personnel visible
-    espaceUtilisateur.hidden = false;
-}
-})
-.catch(error => {
-    console.error("Erreur réseau :", error);
-
-    const messageConnexion = document.getElementById("messageConnexion");
-    messageConnexion.textContent = "Impossible de contacter le serveur.";
-    messageConnexion.style.color = "red";
-});
-
-    console.log("Formulaire de connexion détecté !");
 });
 
 /* ==========================================
    CHARGEMENT DU PROFIL PROFESSIONNEL
 ========================================== */
-
+let minuterieNotifications = null;
 async function chargerMonProfil() {
 
     // Vérifier le rôle du compte connecté
@@ -1889,8 +1858,16 @@ fetch("/session", {
     // Vérifier si l'utilisateur est connecté
 if (data.connecte === true && data.utilisateur) {
 
-    // Masquer le formulaire si la session est active
-    document.getElementById("formConnexion").hidden = true;
+    // Masquer les liens d'accès au compte si la session est active
+document.getElementById("accesCompte").hidden = true;
+
+// Adapter le lien de navigation
+const lienNavigationConnexion = document.getElementById(
+    "lienNavigationConnexion"
+);
+
+lienNavigationConnexion.textContent = "Mon espace";
+lienNavigationConnexion.href = "#connexion";
 
     // Mémoriser l'utilisateur après actualisation
     utilisateurConnecte = data.utilisateur;
@@ -1924,6 +1901,8 @@ chargerMesCandidatures();
 
 // Charger le profil professionnel après actualisation
 chargerMonProfil();
+// Charger les préférences de notification
+chargerNotificationsMissions();
 
 
 
@@ -1958,9 +1937,43 @@ chargerCandidaturesClient();
 
         }
 
-
         // Afficher l'espace personnel
         espaceUtilisateur.hidden = false;
+
+        // Redirection vers l'espace personnel après restauration de la session
+        const ancre = window.location.hash;
+
+        let destination = null;
+
+        if (
+            ancre === "#espaceUtilisateur" &&
+            data.utilisateur.role === "freelance"
+        ) {
+
+            destination = espaceUtilisateur;
+
+        } else if (
+            ancre === "#dashboardClient" &&
+            data.utilisateur.role === "client"
+        ) {
+
+            destination = document.getElementById("dashboardClient");
+
+        }
+
+        if (destination) {
+
+            requestAnimationFrame(function () {
+
+                destination.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+
+            });
+
+        }
+
     }
 
 })
@@ -2002,12 +2015,24 @@ document.querySelectorAll(".liste-candidatures").forEach(function (liste) {
 
  // Masquer également l'espace freelance
  document.getElementById("mesCandidatures").hidden = true;
-
-
-        // Masquer le bouton de déconnexion
+ // Masquer et réinitialiser les notifications
+notificationsFreelance.hidden = true;
+notificationsMissions.checked = false;
+notificationsMissions.disabled = true;
+enregistrerNotifications.disabled = true;
+messageNotificationsMissions.textContent = "";
+// Réafficher les liens d'accès au compte
+document.getElementById("accesCompte").hidden = false;
+// Masquer le bouton de déconnexion
 btnDeconnexion.hidden = true;
-// Réafficher le formulaire de connexion
-document.getElementById("formConnexion").hidden = false;
+
+// Restaurer le lien de navigation
+const lienNavigationConnexion = document.getElementById(
+    "lienNavigationConnexion"
+);
+
+lienNavigationConnexion.textContent = "Connexion";
+lienNavigationConnexion.href = "connexion.html";
 
 // Masquer l'espace personnel
 document.querySelector("#espaceUtilisateur").hidden = true;
