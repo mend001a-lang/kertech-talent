@@ -1,0 +1,85 @@
+/* =========================
+   BANDEAU DE CONSENTEMENT
+========================== */
+
+#bandeauCookies {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    right: 20px;
+    max-width: 550px;
+    margin: 0 auto;
+    padding: 24px;
+    box-sizing: border-box;
+    background: #F9FAFB;
+    color: #1F2937;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.15);
+    z-index: 9999;
+}
+
+#bandeauCookies[hidden] {
+    display: none;
+}
+
+#bandeauCookies h2 {
+    font-size: 20px;
+    margin: 0 0 12px;
+}
+
+#bandeauCookies p {
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 12px;
+}
+
+#bandeauCookies a {
+    color: #047857;
+    text-decoration: underline;
+}
+
+/* Boutons de consentement */
+
+.boutonsCookies {
+    display: flex;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.boutonsCookies button {
+    flex: 1;
+    padding: 12px;
+    background: #00DF89;
+    color: #1F2937;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.boutonsCookies button:hover {
+    background: #00C77A;
+}
+
+.boutonsCookies button:focus-visible {
+    outline: 3px solid #1F2937;
+    outline-offset: 3px;
+}
+
+/* Adaptation mobile */
+
+@media (max-width: 600px) {
+    #bandeauCookies {
+        bottom: 12px;
+        left: 12px;
+        right: 12px;
+        padding: 18px;
+    }
+
+    .boutonsCookies {
+        flex-direction: column;
+    }
+}
