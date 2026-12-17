@@ -48,11 +48,11 @@ function chargerAnalytics() {
         return;
     }
 
-    // Exclure les tests locaux
-    if (window.location.origin !==
-        "https://kertech-talent-1.onrender.com") {
-        return;
-    }
+   // Autoriser uniquement le domaine officiel
+if (window.location.origin !==
+    "https://kertechtalent.com") {
+    return;
+}
 
     // Pages autorisées
     const pagesAutorisees = [
