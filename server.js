@@ -16,6 +16,31 @@ if (process.env.NODE_ENV === "production") {
     app.set("trust proxy", 1);
 }
 
+// =====================================
+// REDIRECTION VERS LE DOMAINE OFFICIEL
+// =====================================
+
+app.use((req, res, next) => {
+
+    const ancienDomaine = "kertech-talent-1.onrender.com";
+
+    if (
+        process.env.NODE_ENV === "production" &&
+        req.hostname === ancienDomaine &&
+       (req.method === "GET" || req.method === "HEAD") &&
+(req.get("Accept") || "").includes("text/html")
+    ) {
+        res.set("Cache-Control", "no-store");
+
+        return res.redirect(
+            302,
+            "https://kertechtalent.com" + req.originalUrl
+        );
+    }
+
+    next();
+});
+
 // Servir uniquement les fichiers du dossier public
 app.use(express.static("public"));
 
