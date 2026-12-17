@@ -79,20 +79,25 @@ app.use((req, res, next) => {
     }
 
     const origineAutorisee = process.env.APP_ORIGIN;
-    const origineRequete = req.get("Origin");
+const origineRequete = req.get("Origin");
 
-    if (!origineAutorisee) {
-        return res.status(500).json({
-            erreur: "Configuration de sécurité manquante."
-        });
-    }
+if (!origineAutorisee) {
+    return res.status(500).json({
+        erreur: "Configuration de sécurité manquante."
+    });
+}
 
-    if (origineRequete !== origineAutorisee) {
-        return res.status(403).json({
-            erreur: "Origine non autorisée."
-        });
-    }
+const originesAutorisees = [
+    origineAutorisee,
+    "https://kertechtalent.com",
+    "https://kertech-talent-1.onrender.com"
+];
 
+if (!originesAutorisees.includes(origineRequete)) {
+    return res.status(403).json({
+        erreur: "Origine non autorisée."
+    });
+}
     next();
 });
 
