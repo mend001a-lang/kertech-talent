@@ -32,10 +32,10 @@ app.use((req, res, next) => {
     ) {
         res.set("Cache-Control", "no-store");
 
-        return res.redirect(
-            302,
-            "https://kertechtalent.com" + req.originalUrl
-        );
+       return res.redirect(
+    301,
+    "https://kertechtalent.com" + req.originalUrl
+);
     }
 
     next();
