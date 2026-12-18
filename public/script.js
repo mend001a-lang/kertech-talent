@@ -210,7 +210,10 @@ async function chargerFreelances() {
         // Créer les cartes de l'aperçu
         apercuFreelances.forEach(function(freelance) {
 
-            const carte = creerCarteFreelance(freelance);
+            const carte = creerCarteFreelance(
+    freelance,
+    utilisateurConnecte?.role ?? null
+);
 
             freelancesGrid.appendChild(carte);
 
@@ -1105,7 +1108,7 @@ function filtrerProjets() {
 // CHARGEMENT INITIAL DES FREELANCES
 // ==================================================
 
-chargerFreelances();
+
 // =========================
 // CHARGEMENT DES PROJETS
 // =========================
@@ -1849,7 +1852,8 @@ const btnDeconnexion = document.querySelector("#btnDeconnexion");
 // Vérifier la session au chargement de la page
 fetch("/session", {
     method: "GET",
-    credentials: "include"
+    credentials: "include",
+    cache: "no-store"
 })
 
 .then(response => response.json())
@@ -1979,6 +1983,9 @@ chargerCandidaturesClient();
 })
 .catch(error => {
     console.error("Erreur de vérification de session :", error);
+})
+.finally(() => {
+    chargerFreelances();
 });
 
 // Déconnexion au clic
@@ -2001,6 +2008,15 @@ btnDeconnexion.addEventListener("click", async function () {
  utilisateurConnecte = null;
  // Invalider les anciens chargements
 versionSession++;
+// Invalider les anciens chargements des freelances
+versionChargementFreelances++;
+
+// Effacer immédiatement les anciennes cartes
+freelancesGrid.replaceChildren();
+
+// Recharger les profils sans les coordonnées protégées
+chargerFreelances();
+
 // Effacer les candidatures du freelance déconnecté
 candidaturesFreelance = [];
 candidaturesFreelanceChargees = false;

@@ -45,6 +45,9 @@ let tousLesFreelances = [];
 let pageActuelle = 1;
 
 let chargementReussi = false;
+let roleVisiteur = null;
+
+let versionChargementFreelances = 0;
 
 const PROFILS_PAR_PAGE = 12;
 
@@ -206,7 +209,10 @@ function afficherFreelances() {
 
     profilsVisibles.forEach(function(freelance) {
 
-        const carte = creerCarteFreelance(freelance);
+       const carte = creerCarteFreelance(
+    freelance,
+    roleVisiteur
+);
 
         freelancesGrid.appendChild(carte);
 
@@ -244,13 +250,52 @@ function afficherFreelances() {
 
 async function chargerFreelances() {
 
+    const versionAuDepart = ++versionChargementFreelances;
+
     chargementReussi = false;
+
+    roleVisiteur = null;
+
+    tousLesFreelances = [];
+
+    freelancesGrid.replaceChildren();
 
     compteurFreelances.textContent =
         "Chargement des freelances...";
 
     try {
 
+        // Vérifier la session du visiteur
+        const reponseSession = await fetch("/session", {
+
+            method: "GET",
+            credentials: "include",
+            cache: "no-store"
+
+        });
+
+        if (versionAuDepart !== versionChargementFreelances) {
+            return;
+        }
+
+        if (reponseSession.ok) {
+
+            const session = await reponseSession.json();
+
+            if (versionAuDepart !== versionChargementFreelances) {
+                return;
+            }
+
+            if (session.connecte === true) {
+
+                roleVisiteur =
+                    session.utilisateur?.role ?? null;
+
+            }
+
+        }
+
+        // Récupérer les profils publics
         const reponse = await fetch("/freelances", {
 
             method: "GET",
@@ -268,6 +313,11 @@ async function chargerFreelances() {
         }
 
         const donnees = await reponse.json();
+
+        // Ignorer les anciennes réponses
+        if (versionAuDepart !== versionChargementFreelances) {
+            return;
+        }
 
         if (!Array.isArray(donnees)) {
 
@@ -289,6 +339,12 @@ async function chargerFreelances() {
 
     } catch (erreur) {
 
+        if (versionAuDepart !== versionChargementFreelances) {
+            return;
+        }
+
+        roleVisiteur = null;
+
         tousLesFreelances = [];
 
         freelancesGrid.replaceChildren();
@@ -308,7 +364,6 @@ async function chargerFreelances() {
     }
 
 }
-
 
 // ==========================================
 // ÉVÉNEMENTS DES FILTRES

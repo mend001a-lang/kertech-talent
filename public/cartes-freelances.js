@@ -1,5 +1,5 @@
 
-function creerCarteFreelance(freelance) {
+function creerCarteFreelance(freelance, roleVisiteur = null) {
 
     const carte = document.createElement("article");
     carte.classList.add("carte-freelance");
@@ -263,13 +263,57 @@ function creerCarteFreelance(freelance) {
         listeContact.appendChild(telephone);
     }
 
-    if (listeContact.childElementCount > 0) {
+  if (listeContact.childElementCount > 0) {
 
-        blocContact.appendChild(titreContact);
-        blocContact.appendChild(listeContact);
+    blocContact.appendChild(titreContact);
+    blocContact.appendChild(listeContact);
 
-        contenuDetails.appendChild(blocContact);
+} else {
+
+    const messageContact = document.createElement("p");
+
+    if (roleVisiteur === "client") {
+
+        messageContact.textContent =
+            "Ce freelance n'a pas communiqué ses coordonnées.";
+
+    } else if (roleVisiteur === "freelance") {
+
+        messageContact.textContent =
+            "Les coordonnées sont réservées aux donneurs de missions connectés.";
+
+    } else {
+
+        messageContact.textContent =
+            "Connectez-vous ou inscrivez-vous en tant que donneur de missions pour accéder aux coordonnées autorisées.";
+
     }
+
+    blocContact.appendChild(titreContact);
+    blocContact.appendChild(messageContact);
+
+    if (!roleVisiteur) {
+
+        const lienConnexion = document.createElement("a");
+
+        lienConnexion.href = "connexion.html";
+        lienConnexion.textContent = "Se connecter";
+        lienConnexion.classList.add("lien-contact");
+
+        const lienInscription = document.createElement("a");
+
+        lienInscription.href = "inscription.html";
+        lienInscription.textContent = "S'inscrire";
+        lienInscription.classList.add("lien-contact");
+
+        listeContact.appendChild(lienConnexion);
+        listeContact.appendChild(lienInscription);
+
+        blocContact.appendChild(listeContact);
+    }
+}
+
+contenuDetails.appendChild(blocContact);
 
     // Ajouter le contenu complet
     details.appendChild(contenuDetails);

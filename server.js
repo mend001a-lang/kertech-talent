@@ -1261,7 +1261,20 @@ if (
 
 app.get("/freelances", (req, res) => {
 
+    res.set("Cache-Control", "no-store");
+
+    const utilisateurId = req.session?.userId ?? null;
+    const versionSession = req.session?.versionSession ?? 0;
+
     const sql = `
+        WITH visiteur_autorise AS (
+            SELECT id
+            FROM utilisateurs
+            WHERE id = ?
+                AND role = 'client'
+                AND version_session = ?
+        )
+
         SELECT
             u.id,
             u.nom,
@@ -1275,12 +1288,18 @@ app.get("/freelances", (req, res) => {
 
             CASE
                 WHEN p.email_public = 1
+                    AND EXISTS (
+                        SELECT 1 FROM visiteur_autorise
+                    )
                 THEN p.email_professionnel
                 ELSE NULL
             END AS email_professionnel,
 
             CASE
                 WHEN p.telephone_public = 1
+                    AND EXISTS (
+                        SELECT 1 FROM visiteur_autorise
+                    )
                 THEN p.telephone
                 ELSE NULL
             END AS telephone
@@ -1296,7 +1315,7 @@ app.get("/freelances", (req, res) => {
         ORDER BY u.nom ASC
     `;
 
-    db.all(sql, [], (err, freelances) => {
+    db.all(sql, [utilisateurId, versionSession], (err, freelances) => {
 
         if (err) {
             console.error(
@@ -1312,7 +1331,6 @@ app.get("/freelances", (req, res) => {
         return res.status(200).json(freelances);
     });
 });
-
 // =====================================
 // INSCRIPTION
 // =====================================
