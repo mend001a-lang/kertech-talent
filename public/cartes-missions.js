@@ -36,6 +36,35 @@ function activerCandidature(carteProjet, projet) {
     ) {
         return;
     }
+    // Consentement pour les missions administratives
+const missionAdministrative =
+    projet.publication_admin === 1 &&
+    projet.client_id === null;
+
+const consentementTransmission =
+    document.createElement("input");
+
+consentementTransmission.type = "checkbox";
+consentementTransmission.checked = false;
+
+if (missionAdministrative) {
+
+    const labelConsentement =
+        document.createElement("label");
+
+    labelConsentement.classList.add(
+        "consentement-transmission"
+    );
+
+    labelConsentement.append(
+        consentementTransmission,
+        document.createTextNode(
+            " J'autorise KërTech Talent à transmettre mon nom et mon message de candidature à l'entreprise concernée par cette mission."
+        )
+    );
+
+    envoyerCandidature.before(labelConsentement);
+}
 // Vérifier si le projet accepte les candidatures
 const statutProjet = (projet.statut || "")
     .trim()
@@ -67,9 +96,14 @@ if (statutProjet !== "ouvert") {
                 !formulaireCandidature.hidden;
 
             bouton.textContent =
-                formulaireCandidature.hidden
-                    ? "Postuler"
-                    : "Fermer";
+    formulaireCandidature.hidden
+        ? "Postuler"
+        : "Fermer";
+
+// Réinitialiser le consentement à la fermeture
+if (formulaireCandidature.hidden) {
+    consentementTransmission.checked = false;
+}
         }
     );
 
@@ -133,9 +167,12 @@ envoyerCandidature.addEventListener("click", async function(event) {
     }
 
     const candidatureAPI = {
-        projet_id: Number(projet.id),
-        message: messageUtilisateur
-    };
+    projet_id: Number(projet.id),
+    message: messageUtilisateur,
+    consentement_transmission:
+        missionAdministrative &&
+        consentementTransmission.checked ? 1 : 0
+};
 
     try {
 
@@ -175,9 +212,27 @@ envoyerCandidature.addEventListener("click", async function(event) {
         bouton.textContent = "Candidature : En attente";
 
         // Vider et fermer le formulaire
-        messageCandidature.value = "";
-        formulaireCandidature.hidden = true;
-        messageSuccesCandidature.textContent = "";
+messageCandidature.value = "";
+consentementTransmission.checked = false;
+formulaireCandidature.hidden = true;
+
+// Afficher la confirmation en dehors du formulaire
+formulaireCandidature.after(messageSuccesCandidature);
+
+messageSuccesCandidature.textContent =
+    resultat.message || "Candidature envoyée avec succès !";
+
+messageSuccesCandidature.style.color = "#065F46";
+// Effacer la confirmation après 5 secondes
+setTimeout(() => {
+
+    if (!sessionValide()) {
+        return;
+    }
+
+    messageSuccesCandidature.textContent = "";
+
+}, 5000);
 
         // Actualiser le compteur
         projet.candidatures =
@@ -442,7 +497,6 @@ nouvelleCarte.classList.add("carte-mission");
 // =========================
 // DONNEUR DE MISSION
 // =========================
-
 const nouveauDonneur = document.createElement("p");
 
 nouveauDonneur.classList.add("donneur-projet");
@@ -454,10 +508,50 @@ if (projet.nom_donneur && projet.nom_donneur.trim() !== "") {
             ? "Entreprise / Organisation"
             : "Particulier";
 
-    nouveauDonneur.textContent =
-        "Publié par : " + projet.nom_donneur + " (" + typeDonneur + ")";
-}
+    if (projet.publication_admin === 1) {
 
+        nouveauDonneur.textContent =
+            "Mission proposée par : " + projet.nom_donneur +
+            " (" + typeDonneur + ")";
+
+        const mentionKTT = document.createElement("span");
+
+        mentionKTT.classList.add("mention-publication-ktt");
+
+        mentionKTT.textContent =
+            "Mission publiée par KërTech Talent pour le compte de l'entreprise.";
+
+        nouveauDonneur.appendChild(mentionKTT);
+
+    } else {
+
+        nouveauDonneur.textContent =
+            "Publié par : " + projet.nom_donneur +
+            " (" + typeDonneur + ")";
+    }
+}
+// ========================================
+// BADGE ENTREPRISE VERIFIEE
+// ========================================
+
+if (
+    projet.entreprise_verifiee === 1 &&
+    projet.type_donneur === "organisation"
+) {
+
+    const badgeEntreprise = document.createElement("span");
+
+    badgeEntreprise.className = "badge-entreprise-verifiee";
+
+    badgeEntreprise.textContent = "✓ Entreprise vérifiée";
+
+    badgeEntreprise.title =
+        "Identité professionnelle vérifiée par KërTech Talent. " +
+        "Cette vérification ne constitue pas une garantie de paiement.";
+
+    nouveauDonneur.appendChild(badgeEntreprise);
+
+}
     // =========================
     // DESCRIPTION
     // =========================
@@ -952,48 +1046,90 @@ if (candidature.statut === "En attente") {
 
     boutonRefuser.addEventListener("click", async function () {
 
-        const confirmation = confirm(
-            "Voulez-vous vraiment refuser cette candidature ?"
+    if (boutonRefuser.disabled) return;
+
+    // 1. Demander un message facultatif
+    const saisie = window.prompt(
+        "Message au freelance (facultatif, 500 caractères maximum).\n\nLaissez vide pour refuser sans message.",
+        ""
+    );
+
+    if (saisie === null) return;
+
+    const messageRefus = saisie.trim();
+
+    if (messageRefus.length > 500) {
+        alert("Le message ne doit pas dépasser 500 caractères.");
+        return;
+    }
+
+    // 2. Confirmer le refus
+    const confirmation = confirm(
+        "Voulez-vous vraiment refuser cette candidature ?"
+    );
+
+    if (!confirmation) return;
+
+    boutonRefuser.disabled = true;
+
+    const boutonAccepterAssocie =
+        bloc.querySelector(".btn-accepter");
+
+    if (boutonAccepterAssocie) {
+        boutonAccepterAssocie.disabled = true;
+    }
+
+    try {
+
+        // 3. Envoyer le refus et le message
+        const reponse = await fetch(
+            `/candidatures/${candidature.id}/refuser`,
+            {
+                method: "PATCH",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    message_refus: messageRefus
+                })
+            }
         );
 
-        if (!confirmation) {
-            return;
-        }
+        const resultat = await reponse.json();
 
-        boutonRefuser.disabled = true;
+        if (!bloc.isConnected) return;
 
-        try {
-            const reponse = await fetch(
-                `/candidatures/${candidature.id}/refuser`,
-                {
-                    method: "PATCH",
-                    credentials: "include"
-                }
+        if (!reponse.ok) {
+            throw new Error(
+                resultat.erreur ||
+                "Impossible de refuser la candidature."
             );
-
-            const resultat = await reponse.json();
-
-            if (!reponse.ok) {
-                throw new Error(
-                    resultat.erreur || "Impossible de refuser la candidature."
-                );
-            }
-
-            candidature.statut = resultat.statut;
-            statut.textContent = "Statut : " + resultat.statut;
-
-            // Retirer les deux boutons après le refus
-            bloc.querySelector(".btn-accepter")?.remove();
-            boutonRefuser.remove();
-
-            alert("Candidature refusée avec succès !");
-
-        } catch (erreur) {
-            console.error("Erreur refus :", erreur);
-            alert(erreur.message);
-            boutonRefuser.disabled = false;
         }
-    });
+
+        // 4. Actualiser le statut
+        candidature.statut = resultat.statut;
+        statut.textContent = "Statut : " + resultat.statut;
+
+        boutonAccepterAssocie?.remove();
+        boutonRefuser.remove();
+
+        alert("Candidature refusée avec succès !");
+
+    } catch (erreur) {
+
+        if (!bloc.isConnected) return;
+
+        console.error("Erreur refus :", erreur);
+        alert(erreur.message);
+
+        boutonRefuser.disabled = false;
+
+        if (boutonAccepterAssocie) {
+            boutonAccepterAssocie.disabled = false;
+        }
+    }
+});
 
     bloc.appendChild(boutonRefuser);
 }

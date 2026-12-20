@@ -157,6 +157,343 @@
                 <p id="messageAdmin" role="status"></p>
 
             </div>
+<!-- PUBLICATION ADMINISTRATIVE D'UNE MISSION -->
+
+<section class="publication-admin">
+
+    <h2>Publier une mission pour une entreprise</h2>
+
+    <p>
+        Publiez une mission pour le compte d'une entreprise
+        ayant donné son autorisation à KërTech Talent.
+    </p>
+
+    <form id="formPublicationAdmin">
+
+        <!-- INFORMATIONS SUR L'ENTREPRISE -->
+
+        <fieldset>
+
+            <legend>Informations sur l'entreprise</legend>
+
+            <label for="nomDonneurAdmin">
+                Nom de l'entreprise *
+            </label>
+
+            <input
+                type="text"
+                id="nomDonneurAdmin"
+                maxlength="150"
+                required
+            >
+
+            <label for="telephoneDonneurAdmin">
+                Téléphone professionnel (facultatif et privé)
+            </label>
+
+            <input
+    type="tel"
+    id="telephoneDonneurAdmin"
+    placeholder="+221..."
+    maxlength="30"
+>
+
+<label for="emailDonneurAdmin">
+    E-mail professionnel de l'entreprise (facultatif)
+</label>
+
+<input
+    type="email"
+    id="emailDonneurAdmin"
+    maxlength="254"
+    placeholder="contact@entreprise.com"
+    autocomplete="off"
+>
+
+<small>
+    Adresse confidentielle utilisée pour la confirmation
+    de publication et le suivi de la mission.
+</small>
+
+        </fieldset>
+
+
+        <!-- INFORMATIONS SUR LA MISSION -->
+
+        <fieldset>
+
+            <legend>Informations sur la mission</legend>
+
+            <label for="titreMissionAdmin">
+                Titre de la mission *
+            </label>
+
+            <input
+                type="text"
+                id="titreMissionAdmin"
+                required
+            >
+
+            <label for="descriptionMissionAdmin">
+                Description de la mission *
+            </label>
+
+            <textarea
+                id="descriptionMissionAdmin"
+                rows="6"
+                required
+            ></textarea>
+
+            <label for="budgetMissionAdmin">
+                Budget (facultatif)
+            </label>
+
+            <input
+                type="number"
+                id="budgetMissionAdmin"
+                min="1"
+                step="any"
+                placeholder="Ex : 150000"
+            >
+
+            <label for="deviseMissionAdmin">
+                Devise
+            </label>
+
+            <select id="deviseMissionAdmin">
+                <option value="XOF">FCFA</option>
+                <option value="EUR">EUR (€)</option>
+            </select>
+
+            <label for="categorieMissionAdmin">
+                Catégorie *
+            </label>
+
+            <select id="categorieMissionAdmin" required>
+                <option value="">Choisir une catégorie</option>
+            </select>
+
+            <label for="localisationMissionAdmin">
+                Localisation
+            </label>
+
+            <input
+                type="text"
+                id="localisationMissionAdmin"
+                placeholder="Ex : Dakar"
+            >
+
+            <label for="debutMissionAdmin">
+                Début de la mission
+            </label>
+
+            <select id="debutMissionAdmin">
+                <option value="">Non précisé</option>
+                <option value="Dès que possible">
+                    Dès que possible
+                </option>
+                <option value="À une date précise">
+                    À une date précise
+                </option>
+                <option value="À définir avec le freelance">
+                    À définir avec le freelance
+                </option>
+            </select>
+
+            <div id="blocDateMissionAdmin" hidden>
+
+                <label for="dateMissionAdmin">
+                    Date de début
+                </label>
+
+                <input
+                    type="date"
+                    id="dateMissionAdmin"
+                >
+
+            </div>
+
+        </fieldset>
+
+
+        <!-- AUTORISATION DE PUBLICATION -->
+
+        <fieldset>
+
+            <legend>Autorisation de publication</legend>
+
+            <p>
+                Ces informations sont privées et ne seront
+                pas affichées sur les missions publiques.
+            </p>
+
+            <label for="referenceAutorisationAdmin">
+                Référence de l'autorisation *
+            </label>
+
+            <input
+                type="text"
+                id="referenceAutorisationAdmin"
+                maxlength="250"
+                placeholder="Ex : AUT-2026-001"
+                required
+            >
+
+            <label for="dateAutorisationAdmin">
+                Date de l'autorisation *
+            </label>
+
+            <input
+                type="date"
+                id="dateAutorisationAdmin"
+                required
+            >
+
+            <label for="confirmationAutorisationAdmin">
+
+                <input
+                    type="checkbox"
+                    id="confirmationAutorisationAdmin"
+                    required
+                >
+
+                Je confirme avoir obtenu l'autorisation
+                de l'entreprise pour publier cette mission.
+
+            </label>
+
+        </fieldset>
+
+        <button id="btnPublierMissionAdmin" type="submit">
+            Publier la mission
+        </button>
+
+        <p id="messagePublicationAdmin" role="status"></p>
+
+    </form>
+
+</section>
+<!-- =====================================
+     CANDIDATURES ADMINISTRATIVES
+====================================== -->
+<!-- =========================
+     MISSIONS ADMINISTRATIVES
+========================== -->
+<!-- ========================================
+     VERIFICATION DES ENTREPRISES
+========================================= -->
+
+<section class="entreprises-admin">
+
+    <h2>Vérification des entreprises</h2>
+
+    <p>
+        Enregistrez les entreprises, vérifiez leur identité
+        professionnelle et gérez leurs rattachements.
+    </p>
+
+    <a href="https://seninfogreffe.sn/"
+       target="_blank"
+       rel="noopener noreferrer"
+       class="lien-verification-entreprise">
+        Consulter SEN’INFO GREFFE ↗
+    </a>
+
+    <h3>Enregistrer une entreprise</h3>
+
+    <form id="formEntrepriseAdmin">
+
+        <label for="raisonSocialeEntreprise">
+            Raison sociale *
+        </label>
+
+        <input type="text"
+               id="raisonSocialeEntreprise"
+               maxlength="150"
+               required>
+
+        <label for="rccmEntreprise">RCCM</label>
+
+        <input type="text"
+               id="rccmEntreprise"
+               maxlength="100">
+
+        <label for="nineaEntreprise">NINEA</label>
+
+        <input type="text"
+               id="nineaEntreprise"
+               maxlength="50">
+
+        <label for="emailEntreprise">
+            Email professionnel
+        </label>
+
+        <input type="email"
+               id="emailEntreprise"
+               maxlength="254">
+
+        <label for="representantEntreprise">
+            Nom du représentant
+        </label>
+
+        <input type="text"
+               id="representantEntreprise"
+               maxlength="150">
+
+        <button type="submit">
+            Enregistrer l'entreprise
+        </button>
+
+    </form>
+
+    <p id="messageEntrepriseAdmin" role="status"></p>
+
+    <h3>Entreprises enregistrées</h3>
+
+    <button id="btnActualiserEntreprisesAdmin" type="button">
+        Actualiser les entreprises
+    </button>
+
+    <div id="listeEntreprisesAdmin"></div>
+
+</section>
+<section class="missions-admin">
+
+    <h2>Missions publiées par KërTech Talent</h2>
+
+    <p>
+        Consultez et gérez les missions publiées
+        pour le compte des entreprises.
+    </p>
+
+    <button id="btnActualiserMissionsAdmin" type="button">
+        Actualiser les missions
+    </button>
+
+    <p id="messageMissionsAdmin" role="status"></p>
+
+    <div id="listeMissionsAdmin"></div>
+
+</section>
+
+<section class="candidatures-admin">
+
+    <h2>Candidatures reçues</h2>
+
+    <p>
+        Consultez les candidatures reçues pour les missions
+        publiées par KërTech Talent pour le compte des entreprises.
+    </p>
+
+    <button id="btnActualiserCandidaturesAdmin" type="button">
+        Actualiser les candidatures
+    </button>
+
+    <p id="messageCandidaturesAdmin" role="status"></p>
+
+    <div id="listeCandidaturesAdmin"></div>
+
+</section>
 
         </section>
 

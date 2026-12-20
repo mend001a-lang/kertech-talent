@@ -2542,3 +2542,211 @@ section.page-annuaire {
         width: 150px;
     }
 }
+/* =========================
+   GESTION DES COOKIES - FOOTER
+========================== */
+
+#gererCookies {
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-family: inherit;
+    font-size: 14px;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 5px;
+}
+
+#gererCookies:hover {
+    color: #00DF89;
+}
+/* =====================================
+   MENTION PUBLICATION KËRTECH TALENT
+===================================== */
+
+.mention-publication-ktt {
+    display: block;
+    margin-top: 10px;
+    padding: 8px 10px;
+    background-color: #ECFDF5;
+    border-left: 3px solid #00DF89;
+    border-radius: 4px;
+    color: #065F46;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+/* Consentement de transmission des candidatures */
+
+.consentement-transmission {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 15px 0;
+    padding: 12px;
+    background-color: #F9FAFB;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #1F2937;
+    cursor: pointer;
+}
+
+.consentement-transmission input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 17px;
+    height: 17px;
+    margin: 3px 0 0;
+    accent-color: #00DF89;
+    cursor: pointer;
+}
+/* Champ du message de candidature */
+
+.message-candidature {
+    display: block;
+    width: 100%;
+    min-height: 110px;
+    box-sizing: border-box;
+    margin-top: 15px;
+    padding: 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;
+}
+
+.message-candidature:focus {
+    outline: 2px solid #00DF89;
+    outline-offset: 1px;
+}
+
+/* Bouton d'envoi de candidature */
+
+.envoyer-candidature {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin-top: 12px;
+    background-color: #00DF89;
+    color: #1F2937;
+    border: none;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.envoyer-candidature:hover:not(:disabled) {
+    background-color: #00C77A;
+}
+
+.envoyer-candidature:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+/* Gestion du consentement - Espace freelance */
+
+.bloc-consentement-freelance {
+    margin-top: 15px;
+    padding: 15px;
+    background-color: #F9FAFB;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+}
+
+.statut-consentement-freelance {
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.bloc-consentement-freelance .transmission-autorisee {
+    background-color: #ECFDF5;
+    color: #065F46;
+    border-left: 4px solid #00DF89;
+}
+
+.bloc-consentement-freelance .transmission-non-autorisee {
+    background-color: #FEF2F2;
+    color: #991B1B;
+    border-left: 4px solid #DC2626;
+}
+
+.information-consentement-freelance {
+    margin: 12px 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #4B5563;
+}
+
+.bouton-consentement-freelance {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    background-color: #00DF89;
+    color: #1F2937;
+    border: none;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.bouton-consentement-freelance:hover {
+    background-color: #00C77A;
+}
+
+.bouton-consentement-freelance:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.message-consentement-freelance {
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+/* ==========================================
+   MESSAGE DE REFUS PERSONNALISÉ
+========================================== */
+
+.bloc-message-refus {
+    margin-top: 15px;
+    padding: 15px;
+    background-color: #F9FAFB;
+    border-left: 4px solid #FBBF24;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+}
+
+.bloc-message-refus strong {
+    display: block;
+    color: #1F2937;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.bloc-message-refus p {
+    margin: 0;
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+/* BADGE ENTREPRISE VERIFIEE */
+
+.badge-entreprise-verifiee {
+    display: inline-flex;
+    align-items: center;
+    margin: 6px 0 0 8px;
+    padding: 5px 10px;
+    background-color: #ECFDF5;
+    color: #047857;
+    border: 1px solid #A7F3D0;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}

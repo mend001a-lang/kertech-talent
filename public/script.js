@@ -413,58 +413,121 @@ if (candidature.statut === "En attente") {
     boutonRefuser.textContent = "Refuser";
     boutonRefuser.classList.add("btn-refuser");
 
-    async function traiterCandidature(action) {
+async function traiterCandidature(action) {
 
-        const confirmation = confirm(
-            `Voulez-vous vraiment ${action} cette candidature ?`
+    let messageRefus = "";
+
+    // 1. Demander un message facultatif en cas de refus
+    if (action === "refuser") {
+
+        const saisie = window.prompt(
+            "Message au freelance (facultatif, 500 caractères maximum).\n\nLaissez vide pour refuser sans message.",
+            ""
         );
 
-        if (!confirmation) return;
+        // Annuler le refus
+        if (saisie === null) return;
 
-        boutonAccepter.disabled = true;
-        boutonRefuser.disabled = true;
+        messageRefus = saisie.trim();
 
-        try {
-            const reponse = await fetch(
-                `/candidatures/${candidature.id}/${action}`,
-                {
-                    method: "PATCH",
-                    credentials: "include"
-                }
-            );
-
-            const resultat = await reponse.json();
-            if (!reponse.ok) {
-                throw new Error(
-                    resultat.erreur || "Impossible de traiter la candidature."
-                );
-            }
-
-           candidature.statut = resultat.statut;
-afficherStatut();
-
-boutonAccepter.remove();
-boutonRefuser.remove();
-
-// Actualiser les candidatures reçues
-await chargerCandidaturesClient();
-
-// Actualiser les statistiques du client
-await chargerStatistiquesClient();
-
-// Actualiser les cartes publiques
-await chargerProjets();
-
-alert("Statut de la candidature mis à jour !");
-
-        } catch (erreur) {
-            console.error("Erreur candidature :", erreur);
-            alert(erreur.message);
-
-            boutonAccepter.disabled = false;
-            boutonRefuser.disabled = false;
+        if (messageRefus.length > 500) {
+            alert("Le message ne doit pas dépasser 500 caractères.");
+            return;
         }
     }
+
+    // 2. Confirmer la décision
+    const confirmation = confirm(
+        `Voulez-vous vraiment ${action} cette candidature ?`
+    );
+
+    if (!confirmation) return;
+
+    boutonAccepter.disabled = true;
+    boutonRefuser.disabled = true;
+
+    try {
+
+        // 3. Préparer la requête
+        const options = {
+            method: "PATCH",
+            credentials: "include"
+        };
+
+        // Ajouter le message uniquement pour un refus
+        if (action === "refuser") {
+
+            options.headers = {
+                "Content-Type": "application/json"
+            };
+
+            options.body = JSON.stringify({
+                message_refus: messageRefus
+            });
+        }
+
+        // 4. Envoyer la décision au serveur
+        const reponse = await fetch(
+            `/candidatures/${candidature.id}/${action}`,
+            options
+        );
+
+        const resultat = await reponse.json();
+
+        if (
+            utilisateurConnecte?.id !== clientIdAuDepart ||
+            versionSession !== versionAuDepart
+        ) {
+            return;
+        }
+
+        if (!reponse.ok) {
+            throw new Error(
+                resultat.erreur ||
+                "Impossible de traiter la candidature."
+            );
+        }
+
+        candidature.statut = resultat.statut;
+        afficherStatut();
+
+        boutonAccepter.remove();
+        boutonRefuser.remove();
+
+        // Actualiser les candidatures reçues
+        await chargerCandidaturesClient();
+
+        // Actualiser les statistiques du client
+        await chargerStatistiquesClient();
+
+        // Actualiser les cartes publiques
+        await chargerProjets();
+
+        if (
+            utilisateurConnecte?.id !== clientIdAuDepart ||
+            versionSession !== versionAuDepart
+        ) {
+            return;
+        }
+
+        alert("Statut de la candidature mis à jour !");
+
+    } catch (erreur) {
+
+        if (
+            utilisateurConnecte?.id !== clientIdAuDepart ||
+            versionSession !== versionAuDepart
+        ) {
+            return;
+        }
+
+        console.error("Erreur candidature :", erreur);
+        alert(erreur.message);
+
+        boutonAccepter.disabled = false;
+        boutonRefuser.disabled = false;
+    }
+}
 
     boutonAccepter.addEventListener("click", function () {
         traiterCandidature("accepter");
@@ -1826,7 +1889,190 @@ date.textContent = `Date : ${dateFormatee} à ${heure}`;
             carte.appendChild(texte);
             carte.appendChild(statut);
             carte.appendChild(date);
+            // ==========================================
+// AFFICHAGE DU MESSAGE DE REFUS
+// ==========================================
 
+if (
+    candidature.statut === "Refusée" &&
+    candidature.publication_admin === 0 &&
+    typeof candidature.message_refus === "string" &&
+    candidature.message_refus.trim() !== ""
+) {
+
+    const blocRefus = document.createElement("div");
+    blocRefus.classList.add("bloc-message-refus");
+
+    const titreRefus = document.createElement("strong");
+    titreRefus.textContent = "Message de l'entreprise";
+
+    const texteRefus = document.createElement("p");
+    texteRefus.textContent = candidature.message_refus;
+
+    blocRefus.append(titreRefus, texteRefus);
+
+    carte.appendChild(blocRefus);
+}
+// ==========================================
+// GESTION DU CONSENTEMENT DE TRANSMISSION
+// ==========================================
+
+const missionAdministrative =
+    candidature.publication_admin === 1 &&
+    candidature.client_id === null;
+
+if (missionAdministrative) {
+
+    const blocConsentement = document.createElement("div");
+
+    blocConsentement.classList.add("bloc-consentement-freelance");
+
+    const statutConsentement = document.createElement("p");
+
+    statutConsentement.classList.add("statut-consentement-freelance");
+
+    const boutonConsentement = document.createElement("button");
+
+    boutonConsentement.type = "button";
+
+    boutonConsentement.classList.add("bouton-consentement-freelance");
+
+    const messageConsentement = document.createElement("p");
+
+    messageConsentement.classList.add("message-consentement-freelance");
+
+    messageConsentement.setAttribute("role", "status");
+
+    const transmissionAutorisee =
+        candidature.consentement_transmission === 1 &&
+        Boolean(candidature.date_consentement) &&
+        Number.isFinite(Date.parse(candidature.date_consentement));
+
+    if (transmissionAutorisee) {
+
+        statutConsentement.textContent =
+            "✓ Transmission autorisée";
+
+        statutConsentement.classList.add("transmission-autorisee");
+
+        boutonConsentement.textContent =
+            "Retirer mon autorisation";
+
+    } else {
+
+        statutConsentement.textContent =
+            "Transmission non autorisée";
+
+        statutConsentement.classList.add("transmission-non-autorisee");
+
+        boutonConsentement.textContent =
+            "Autoriser la transmission";
+
+    }
+
+    const informationConsentement = document.createElement("p");
+
+    informationConsentement.textContent =
+        "Cette autorisation permet à KërTech Talent de transmettre votre nom et votre message de candidature à l'entreprise concernée. Son retrait s'applique aux futures transmissions.";
+
+    informationConsentement.classList.add(
+        "information-consentement-freelance"
+    );
+// Modifier le consentement du freelance
+boutonConsentement.addEventListener("click", async () => {
+
+    function sessionValide() {
+        return (
+            versionSession === versionAuDepart &&
+            utilisateurConnecte?.role === "freelance" &&
+            Number(utilisateurConnecte?.id) ===
+                Number(freelanceIdAuDepart)
+        );
+    }
+
+    if (!sessionValide() || boutonConsentement.disabled) {
+        return;
+    }
+
+    const nouveauConsentement = transmissionAutorisee ? 0 : 1;
+
+    boutonConsentement.disabled = true;
+
+    messageConsentement.textContent = "Enregistrement...";
+
+    try {
+
+        const reponse = await fetch(
+            `/candidatures/${candidature.id}/consentement`,
+            {
+                method: "PATCH",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    consentement_transmission: nouveauConsentement
+                })
+            }
+        );
+
+        const resultat = await reponse.json();
+
+        if (!sessionValide()) {
+            return;
+        }
+
+        if (reponse.status === 401) {
+            messageConsentement.textContent =
+                "Votre session a expiré. Veuillez vous reconnecter.";
+            return;
+        }
+
+        if (!reponse.ok) {
+            messageConsentement.textContent =
+                resultat.erreur ||
+                "Impossible de modifier votre autorisation.";
+            return;
+        }
+
+        // Recharger les candidatures depuis le serveur
+        await chargerMesCandidatures();
+
+        if (!sessionValide()) {
+            return;
+        }
+
+        // Afficher la confirmation
+        message.textContent = resultat.message;
+
+    } catch (erreur) {
+
+        if (!sessionValide()) {
+            return;
+        }
+
+        messageConsentement.textContent =
+            "Impossible de confirmer la modification. Actualisez vos candidatures avant de réessayer.";
+
+    } finally {
+
+        if (sessionValide()) {
+            boutonConsentement.disabled = false;
+        }
+
+    }
+
+});
+    blocConsentement.append(
+        statutConsentement,
+        informationConsentement,
+        boutonConsentement,
+        messageConsentement
+    );
+
+    carte.appendChild(blocConsentement);
+
+}
             liste.appendChild(carte);
 
         });

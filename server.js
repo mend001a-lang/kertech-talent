@@ -1373,6 +1373,10 @@ const limiteurReinitialisation = rateLimit({
 // =====================================
 
 async function envoyerNotificationAdmin(sujet, message) {
+    if (process.env.DISABLE_EMAILS === "true") {
+    console.log("Mode test : notification admin désactivée.");
+    return false;
+}
 
     try {
 
@@ -1435,7 +1439,277 @@ async function envoyerNotificationAdmin(sujet, message) {
     }
 }
 
+// =====================================
+// CONFIRMATION DE PUBLICATION ENTREPRISE
+// =====================================
+
+async function envoyerConfirmationPublicationEntreprise(
+    destinataire,
+    mission
+) {
+
+    // 1. Vérifier la présence d'un destinataire
+
+    if (!destinataire) return false;
+
+    // 2. Désactiver les envois pendant les tests
+
+    if (process.env.DISABLE_EMAILS === "true") {
+
+        console.log(
+            "Mode test : confirmation entreprise désactivée."
+        );
+
+        return false;
+    }
+
+    try {
+
+        // 3. Récupérer la configuration Brevo
+
+        const apiKey = process.env.BREVO_API_KEY;
+        const email = process.env.CONTACT_EMAIL;
+        const nom = process.env.CONTACT_NAME || "KërTech Talent";
+        const origine = process.env.APP_ORIGIN;
+
+        if (!apiKey || !email || !origine) {
+
+            console.warn(
+                "Confirmation entreprise : configuration manquante."
+            );
+
+            return false;
+        }
+
+        // 4. Préparer les informations de la mission
+
+        const budget = mission.budget === null
+            ? "À discuter"
+            : Number(mission.budget).toLocaleString("fr-FR") +
+                (mission.devise === "EUR" ? " €" : " FCFA");
+
+        const lienMissions = new URL(
+            "/missions.html",
+            origine
+        ).href;
+
+        // 5. Préparer le contenu de l'e-mail
+
+        const sujet =
+            "KërTech Talent – Confirmation de publication de votre mission";
+
+        const message = `Bonjour,
+
+Nous vous confirmons que votre mission a été publiée avec succès sur KërTech Talent, conformément à votre autorisation.
+
+RÉCAPITULATIF DE VOTRE MISSION
+
+Entreprise : ${mission.nom_donneur}
+Mission : ${mission.titre}
+Catégorie : ${mission.categorie}
+Budget : ${budget}
+Localisation : ${mission.localisation || "Non précisée"}
+
+Vous pouvez consulter votre mission sur notre plateforme :
+${lienMissions}
+
+Nous vous tiendrons informé des candidatures reçues et vous accompagnerons dans votre recherche de compétences.
+
+Nous vous remercions pour votre confiance.
+
+Bien cordialement,
+
+L'équipe KërTech Talent
+${email}
+
+Moins de temps à chercher, plus de temps à entreprendre.`;
+
+        // 6. Envoyer l'e-mail avec Brevo
+
+        const reponse = await fetch(
+            "https://api.brevo.com/v3/smtp/email",
+            {
+                method: "POST",
+
+                headers: {
+                    "accept": "application/json",
+                    "content-type": "application/json",
+                    "api-key": apiKey
+                },
+
+                body: JSON.stringify({
+
+                    sender: {
+                        name: nom,
+                        email: email
+                    },
+
+                    to: [
+                        { email: destinataire }
+                    ],
+
+                    subject: sujet,
+
+                    textContent: message
+                }),
+
+                signal: AbortSignal.timeout(15000)
+            }
+        );
+
+        // 7. Vérifier la réponse de Brevo
+
+        if (!reponse.ok) {
+
+            console.error(
+                "Erreur confirmation entreprise :",
+                reponse.status
+            );
+
+            return false;
+        }
+
+        console.log(
+            "Confirmation entreprise acceptée par Brevo."
+        );
+
+        return true;
+
+    } catch (err) {
+
+        console.error(
+            "Erreur technique lors de la confirmation entreprise."
+        );
+
+        return false;
+    }
+}
+// ==========================================
+// EMAIL DE REFUS DE CANDIDATURE
+// ==========================================
+
+async function envoyerEmailRefusCandidature(
+    destinataire,
+    titreMission,
+    messageRefus
+) {
+    if (!destinataire) return false;
+    // 1. Protection de l'environnement de test
+  
+    if (process.env.DISABLE_EMAILS === "true") {  }
+    try {
+        // 2. Configuration Brevo
+        const apiKey = process.env.BREVO_API_KEY;
+        const email = process.env.CONTACT_EMAIL;
+        const nom = process.env.CONTACT_NAME || "KërTech Talent";
+        const origine = process.env.APP_ORIGIN;
+
+        if (!apiKey || !email || !origine) {
+
+            console.warn(
+                "Email de refus : configuration manquante."
+            );
+
+            return false;
+        }
+
+        // 3. Préparer le lien vers l'espace personnel
+        const lienCandidatures = new URL(
+            "/#mesCandidatures",
+            origine
+        ).href;
+
+        // 4. Préparer le message facultatif
+        const commentaire = messageRefus
+            ? `\nMessage du donneur de mission :\n${messageRefus}\n`
+            : "";
+
+        const sujet =
+            "KërTech Talent – Suivi de votre candidature";
+
+        const message = `Bonjour,
+
+Nous vous remercions pour votre candidature à la mission suivante :
+
+${titreMission}
+
+Le donneur de mission nous informe que votre candidature n'a pas été retenue.
+${commentaire}
+Nous vous encourageons à poursuivre vos recherches et à découvrir les autres opportunités disponibles sur KërTech Talent.
+
+Vous pouvez consulter le suivi de vos candidatures depuis votre espace personnel :
+${lienCandidatures}
+
+Bien cordialement,
+
+L'équipe KërTech Talent
+${email}
+
+Moins de temps à chercher, plus de temps à entreprendre.`;
+
+        // 5. Envoyer l'email via Brevo
+        const reponse = await fetch(
+            "https://api.brevo.com/v3/smtp/email",
+            {
+                method: "POST",
+
+                headers: {
+                    "accept": "application/json",
+                    "content-type": "application/json",
+                    "api-key": apiKey
+                },
+
+                body: JSON.stringify({
+
+                    sender: {
+                        name: nom,
+                        email: email
+                    },
+
+                    to: [
+                        { email: destinataire }
+                    ],
+
+                    subject: sujet,
+
+                    textContent: message
+                }),
+
+                signal: AbortSignal.timeout(15000)
+            }
+        );
+
+        // 6. Vérifier la réponse de Brevo
+        if (!reponse.ok) {
+
+            console.error(
+                "Erreur email de refus :",
+                reponse.status
+            );
+
+            return false;
+        }
+
+        console.log(
+            "Email de refus accepté par Brevo."
+        );
+
+        return true;
+
+    } catch (err) {
+
+        console.error(
+            "Erreur technique lors de l'envoi du refus."
+        );
+
+        return false;
+    }
+}
 async function notifierFreelancesNouvelleMission(mission) {
+    if (process.env.DISABLE_EMAILS === "true") {
+    console.log("Mode test : email de refus désactivé.");
+    return false;
+}
 
     try {
 
@@ -2475,13 +2749,41 @@ app.get("/projets", (req, res) => {
             p.debut_mission,
             p.date_precise,
             p.type_donneur,
-            p.nom_donneur,
+          p.nom_donneur,
+p.publication_admin,
+
             (
                 SELECT COUNT(*)
                 FROM candidatures AS c
                 WHERE c.projet_id = p.id
-            ) AS candidatures
-        FROM projets AS p
+           ) AS candidatures,
+
+CASE
+    WHEN p.type_donneur = 'organisation'
+    AND EXISTS (
+        SELECT 1
+        FROM entreprises e
+        WHERE e.id = p.entreprise_id
+        AND e.verifiee = 1
+    )
+    AND (
+        (p.publication_admin = 1 AND p.client_id IS NULL)
+        OR (
+            p.publication_admin = 0
+            AND EXISTS (
+                SELECT 1
+                FROM utilisateurs u
+                WHERE u.id = p.client_id
+                AND u.role = 'client'
+                AND u.entreprise_id = p.entreprise_id
+            )
+        )
+    )
+    THEN 1
+    ELSE 0
+END AS entreprise_verifiee
+
+FROM projets AS p
     `;
 
     db.all(sql, (err, projets) => {
@@ -2629,6 +2931,268 @@ app.post("/contact", limiteurContact, async (req, res) => {
     }
 });
 
+// =====================================
+// CATÉGORIES AUTORISÉES KËRTECH TALENT
+// =====================================
+
+const categoriesAutorisees = [
+    "Développement web",
+    "Développement mobile",
+    "Graphisme",
+    "Rédaction",
+    "Marketing digital",
+    "Community management",
+    "Montage vidéo",
+    "Photographie",
+    "Traduction",
+    "Comptabilité",
+    "Géomètre / Topographe",
+    "Assistance administrative",
+    "Support informatique",
+    "Cybersécurité",
+    "Data et intelligence artificielle",
+    "UX/UI design",
+    "Illustration",
+    "Administration systèmes et réseaux",
+    "Référencement SEO",
+    "Communication",
+    "Correction et transcription",
+    "Production audiovisuelle",
+    "Ressources humaines",
+    "Commerce et vente",
+    "Conseil et consulting",
+    "Gestion de projet",
+    "Formation et coaching",
+    "Soutien scolaire",
+    "Architecture et ingénierie",
+    "Événementiel",
+    "Maintenance et installation",
+    "Transport et logistique",
+    "Artisanat",
+    "Mode et textile",
+    "Autre"
+];
+
+// =====================================
+// VALIDATION COMMUNE DES MISSIONS
+// =====================================
+
+function validerMission(donnees) {
+
+    const {
+        titre,
+        description,
+        budget,
+        devise = "XOF",
+        categorie,
+        localisation,
+        debutMission,
+        datePrecise,
+        type_donneur,
+        nom_donneur,
+        telephone_donneur
+    } = donnees || {};
+
+    // 1. Vérifier le titre et la description
+
+    if (
+        typeof titre !== "string" ||
+        titre.trim() === "" ||
+        typeof description !== "string" ||
+        description.trim() === ""
+    ) {
+        return {
+            valide: false,
+            erreur: "Le titre et la description sont obligatoires."
+        };
+    }
+
+    // 2. Vérifier le type de donneur de missions
+
+    const typesDonneursAutorises = [
+        "particulier",
+        "organisation"
+    ];
+
+    if (!typesDonneursAutorises.includes(type_donneur)) {
+        return {
+            valide: false,
+            erreur: "Veuillez choisir un type de donneur de mission valide."
+        };
+    }
+
+    // 3. Vérifier le nom du donneur de missions
+
+    if (
+        typeof nom_donneur !== "string" ||
+        nom_donneur.trim() === "" ||
+        nom_donneur.trim().length > 150
+    ) {
+        return {
+            valide: false,
+            erreur: "Veuillez renseigner un nom valide de 150 caractères maximum."
+        };
+    }
+
+    // 4. Vérifier le téléphone facultatif
+
+    let telephoneDonneurNormalise = null;
+
+    if (
+        telephone_donneur !== undefined &&
+        telephone_donneur !== null
+    ) {
+        if (typeof telephone_donneur !== "string") {
+            return {
+                valide: false,
+                erreur: "Numéro de téléphone invalide."
+            };
+        }
+
+        const telephone = telephone_donneur.trim();
+
+        if (telephone !== "") {
+
+            const formatValide =
+                /^\+?[0-9\s().-]+$/.test(telephone);
+
+            const numeroNormalise =
+                telephone.replace(/[\s().-]/g, "");
+
+            if (
+                !formatValide ||
+                !/^\+?[0-9]{7,15}$/.test(numeroNormalise)
+            ) {
+                return {
+                    valide: false,
+                    erreur: "Veuillez renseigner un numéro de téléphone valide."
+                };
+            }
+
+            telephoneDonneurNormalise = numeroNormalise;
+        }
+    }
+
+    // 5. Vérifier la devise
+
+    const devisesAutorisees = ["XOF", "EUR"];
+
+    if (!devisesAutorisees.includes(devise)) {
+        return {
+            valide: false,
+            erreur: "Veuillez choisir une devise valide."
+        };
+    }
+
+    // 6. Vérifier le budget facultatif
+
+    let budgetNombre = null;
+
+    const budgetNonRenseigne =
+        budget === null ||
+        budget === undefined ||
+        (typeof budget === "string" && budget.trim() === "");
+
+    if (!budgetNonRenseigne) {
+
+        if (
+            typeof budget !== "number" &&
+            typeof budget !== "string"
+        ) {
+            return {
+                valide: false,
+                erreur: "Veuillez saisir un budget valide."
+            };
+        }
+
+        budgetNombre = Number(budget);
+
+        if (
+            !Number.isFinite(budgetNombre) ||
+            budgetNombre < 1
+        ) {
+            return {
+                valide: false,
+                erreur: "Veuillez saisir un budget valide."
+            };
+        }
+    }
+
+    // 7. Vérifier la catégorie
+
+    if (
+        typeof categorie !== "string" ||
+        !categoriesAutorisees.includes(categorie)
+    ) {
+        return {
+            valide: false,
+            erreur: "Veuillez choisir une catégorie valide."
+        };
+    }
+
+    // 8. Vérifier le début de mission
+
+    const debutsAutorises = [
+        "",
+        "Dès que possible",
+        "À une date précise",
+        "À définir avec le freelance"
+    ];
+
+    if (
+        typeof debutMission !== "string" ||
+        !debutsAutorises.includes(debutMission)
+    ) {
+        return {
+            valide: false,
+            erreur: "Veuillez choisir un début de mission valide."
+        };
+    }
+
+    // 9. Vérifier la date précise
+
+    if (debutMission === "À une date précise") {
+
+        const dateValide =
+            typeof datePrecise === "string" &&
+            /^\d{4}-\d{2}-\d{2}$/.test(datePrecise) &&
+            !Number.isNaN(Date.parse(datePrecise)) &&
+            new Date(datePrecise).toISOString().slice(0, 10)
+                === datePrecise;
+
+        if (!dateValide) {
+            return {
+                valide: false,
+                erreur: "Veuillez saisir une date de début valide."
+            };
+        }
+    }
+
+    // 10. Retourner les données validées et normalisées
+
+    return {
+        valide: true,
+
+        mission: {
+            titre: titre.trim(),
+            description: description.trim(),
+            budget: budgetNombre,
+            devise,
+            categorie,
+            localisation: typeof localisation === "string"
+                ? localisation.trim()
+                : null,
+            debut_mission: debutMission || null,
+            date_precise: debutMission === "À une date précise"
+                ? datePrecise
+                : null,
+            type_donneur,
+            nom_donneur: nom_donneur.trim(),
+            telephone_donneur: telephoneDonneurNormalise
+        }
+    };
+}
+
 const limiteurPublication = rateLimit({
     windowMs: 60 * 60 * 1000,
     limit: 10,
@@ -2638,6 +3202,212 @@ const limiteurPublication = rateLimit({
         erreur: "Trop de tentatives de publication. Réessayez dans une heure."
     }
 });
+
+// =====================================
+// LIMITEUR DE PUBLICATION ADMINISTRATIVE
+// =====================================
+
+const limiteurPublicationAdmin = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        erreur: "Trop de publications administratives. Réessayez dans une heure."
+    }
+});
+
+// =====================================
+// PUBLICATION DE MISSION PAR KTT
+// =====================================
+
+app.post(
+    "/admin/projets",
+    verifierAdmin,
+    limiteurPublicationAdmin,
+    (req, res) => {
+        // Vérifier la confirmation de l'autorisation de l'entreprise
+
+if (req.body?.confirmation_autorisation !== true) {
+
+    return res.status(400).json({
+        erreur: "Vous devez confirmer l'autorisation de l'entreprise."
+    });
+}
+
+        // 1. Valider les informations de la mission
+
+        const validation = validerMission(req.body);
+
+        if (!validation.valide) {
+            return res.status(400).json({
+                erreur: validation.erreur
+            });
+        }
+
+        // 2. Vérifier la référence de l'autorisation
+
+        const {
+    reference_autorisation,
+    date_autorisation,
+    email_donneur
+} = req.body;
+
+// Validation de l'adresse e-mail de l'entreprise
+
+let emailDonneurNormalise = null;
+
+if (email_donneur !== undefined && email_donneur !== null) {
+
+    if (typeof email_donneur !== "string") {
+
+        return res.status(400).json({
+            erreur: "Adresse e-mail de l'entreprise invalide."
+        });
+    }
+
+    const email = email_donneur.trim();
+
+    if (email !== "") {
+
+        const formatEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (email.length > 254 || !formatEmail.test(email)) {
+
+            return res.status(400).json({
+                erreur: "Veuillez renseigner une adresse e-mail valide."
+            });
+        }
+
+        emailDonneurNormalise = email;
+    }
+}
+
+        if (
+            typeof reference_autorisation !== "string" ||
+            reference_autorisation.trim() === "" ||
+            reference_autorisation.trim().length > 250
+        ) {
+            return res.status(400).json({
+                erreur: "Une référence d'autorisation valide est obligatoire."
+            });
+        }
+
+        // 3. Vérifier la date de l'autorisation
+
+        const dateValide =
+            typeof date_autorisation === "string" &&
+            /^\d{4}-\d{2}-\d{2}$/.test(date_autorisation) &&
+            !Number.isNaN(Date.parse(date_autorisation)) &&
+            new Date(date_autorisation).toISOString().slice(0, 10)
+                === date_autorisation;
+
+        if (!dateValide) {
+            return res.status(400).json({
+                erreur: "Une date d'autorisation valide est obligatoire."
+            });
+        }
+
+   // Refuser une date d'autorisation future
+const aujourdHui = new Date().toISOString().slice(0, 10);
+
+if (date_autorisation > aujourdHui) {
+    return res.status(400).json({
+        erreur: "La date d'autorisation ne peut pas être dans le futur."
+    });
+}
+// 4. Récupérer les données validées
+
+const mission = validation.mission;
+
+        // 5. Enregistrer la mission administrative
+
+        db.run(
+            `INSERT INTO projets (
+                titre,
+                description,
+                budget,
+                devise,
+                categorie,
+                statut,
+                client_id,
+                localisation,
+                debut_mission,
+                date_precise,
+                type_donneur,
+                nom_donneur,
+                telephone_donneur,
+                publication_admin,
+reference_autorisation,
+date_autorisation,
+email_donneur
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+
+            [
+                mission.titre,
+                mission.description,
+                mission.budget,
+                mission.devise,
+                mission.categorie,
+                "ouvert",
+                null,
+                mission.localisation,
+                mission.debut_mission,
+                mission.date_precise,
+                mission.type_donneur,
+                mission.nom_donneur,
+                mission.telephone_donneur,
+               1,
+reference_autorisation.trim(),
+date_autorisation,
+emailDonneurNormalise
+            ],
+
+            function (err) {
+
+                if (err) {
+                    console.error(
+                        "Erreur publication administrative :",
+                        err.message
+                    );
+
+                    return res.status(500).json({
+                        erreur: "Impossible de publier la mission."
+                    });
+                }
+
+              const projetId = this.lastID;
+
+// Confirmer la publication au navigateur
+
+res.status(201).json({
+    message: "Mission publiée avec succès par KërTech Talent.",
+    id: projetId
+});
+
+// Envoyer la confirmation à l'entreprise
+
+// Envoyer la confirmation à l'entreprise
+if (emailDonneurNormalise) {
+
+    void envoyerConfirmationPublicationEntreprise(
+        emailDonneurNormalise,
+        mission
+    );
+}
+
+// Notifier les freelances abonnés
+void notifierFreelancesNouvelleMission({
+    ...mission,
+    id: projetId
+});
+
+return;
+            }
+        );
+    }
+);
 
 
 app.post("/projets", limiteurPublication, (req, res) => {
@@ -2668,225 +3438,28 @@ app.post("/projets", limiteurPublication, (req, res) => {
                     erreur: "Seuls les clients peuvent publier un projet."
                 });
             }
+            // 3. Valider les informations du projet
+const validation = validerMission(req.body);
 
-            // 3. Récupérer les informations du projet
-           // 3. Récupérer les informations du projet
-// 3. Récupérer les informations du projet
+if (!validation.valide) {
+    return res.status(400).json({
+        erreur: validation.erreur
+    });
+}
+// 4. Récupérer les données validées
 const {
     titre,
     description,
-    budget,
-    devise = "XOF",
+    budget: budgetNombre,
+    devise,
     categorie,
     localisation,
-    debutMission,
-    datePrecise,
+    debut_mission: debutMission,
+    date_precise: datePrecise,
     type_donneur,
     nom_donneur,
-    telephone_donneur
-} = req.body || {};
-            // 4. Valider les champs obligatoires
-            if (
-                typeof titre !== "string" ||
-                titre.trim() === "" ||
-                typeof description !== "string" ||
-                description.trim() === ""
-            ) {
-                return res.status(400).json({
-                    erreur: "Le titre et la description sont obligatoires."
-                });
-            }
-
-            // Vérifier le type de donneur de mission
-const typesDonneursAutorises = [
-    "particulier",
-    "organisation"
-];
-
-if (!typesDonneursAutorises.includes(type_donneur)) {
-    return res.status(400).json({
-        erreur: "Veuillez choisir un type de donneur de mission valide."
-    });
-}
-
-// Vérifier le nom du donneur de mission
-if (
-    typeof nom_donneur !== "string" ||
-    nom_donneur.trim() === "" ||
-    nom_donneur.trim().length > 150
-) {
-    return res.status(400).json({
-        erreur: "Veuillez renseigner un nom valide de 150 caractères maximum."
-    });
-}
-// Validation du téléphone facultatif
-let telephoneDonneurNormalise = null;
-
-if (
-    telephone_donneur !== undefined &&
-    telephone_donneur !== null
-) {
-    if (typeof telephone_donneur !== "string") {
-        return res.status(400).json({
-            erreur: "Numéro de téléphone invalide."
-        });
-    }
-
-    const telephone = telephone_donneur.trim();
-
-    if (telephone !== "") {
-
-        const formatValide = /^\+?[0-9\s().-]+$/.test(telephone);
-
-        const numeroNormalise = telephone.replace(/[\s().-]/g, "");
-
-        if (
-            !formatValide ||
-            !/^\+?[0-9]{7,15}$/.test(numeroNormalise)
-        ) {
-            return res.status(400).json({
-                erreur: "Veuillez renseigner un numéro de téléphone valide."
-            });
-        }
-
-        telephoneDonneurNormalise = numeroNormalise;
-    }
-}
-// Vérifier la devise du budget
-const devisesAutorisees = ["XOF", "EUR"];
-
-if (!devisesAutorisees.includes(devise)) {
-    return res.status(400).json({
-        erreur: "Veuillez choisir une devise valide."
-    });
-}
-
-// Vérifier le budget facultatif
-let budgetNombre = null;
-
-const budgetNonRenseigne =
-    budget === null ||
-    budget === undefined ||
-    (typeof budget === "string" && budget.trim() === "");
-
-if (!budgetNonRenseigne) {
-
-    // Accepter uniquement un nombre ou une chaîne numérique
-    if (
-        typeof budget !== "number" &&
-        typeof budget !== "string"
-    ) {
-        return res.status(400).json({
-            erreur: "Veuillez saisir un budget valide."
-        });
-    }
-
-    budgetNombre = Number(budget);
-
-    if (
-        !Number.isFinite(budgetNombre) ||
-        budgetNombre < 1
-    ) {
-        return res.status(400).json({
-            erreur: "Veuillez saisir un budget valide."
-        });
-    }
-}
-
-// =====================================
-// CATÉGORIES AUTORISÉES KËRTECH TALENT
-// =====================================
-
-const categoriesAutorisees = [
-    "Développement web",
-    "Développement mobile",
-    "Graphisme",
-    "Rédaction",
-    "Marketing digital",
-    "Community management",
-    "Montage vidéo",
-    "Photographie",
-    "Traduction",
-    "Comptabilité",
-    "Assistance administrative",
-    "Support informatique",
-    "Cybersécurité",
-    "Data et intelligence artificielle",
-    "UX/UI design",
-    "Illustration",
-    "Administration systèmes et réseaux",
-    "Référencement SEO",
-    "Communication",
-    "Correction et transcription",
-    "Production audiovisuelle",
-    "Ressources humaines",
-    "Commerce et vente",
-    "Conseil et consulting",
-    "Gestion de projet",
-    "Formation et coaching",
-    "Soutien scolaire",
-    "Architecture et ingénierie",
-    "Événementiel",
-    "Maintenance et installation",
-    "Transport et logistique",
-    "Artisanat",
-    "Mode et textile",
-    "Autre"
-];
-// =====================================
-// DIAGNOSTIC CATÉGORIE
-// =====================================
-
-console.log("Catégorie reçue :", JSON.stringify(categorie));
-console.log("Type :", typeof categorie);
-console.log(
-    "Catégorie autorisée :",
-    categoriesAutorisees.includes(categorie)
-);
-if (
-    typeof categorie !== "string" ||
-    !categoriesAutorisees.includes(categorie)
-) {
-    return res.status(400).json({
-        erreur: "Veuillez choisir une catégorie valide."
-    });
-}
-
-// =====================================
-// VALIDATION DE LA DATE DE DÉBUT
-// =====================================
-
-const debutsAutorises = [
-    "",
-    "Dès que possible",
-    "À une date précise",
-    "À définir avec le freelance"
-];
-
-if (
-    typeof debutMission !== "string" ||
-    !debutsAutorises.includes(debutMission)
-) {
-    return res.status(400).json({
-        erreur: "Veuillez choisir un début de mission valide."
-    });
-}
-
-if (debutMission === "À une date précise") {
-
-    const dateValide =
-        typeof datePrecise === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test(datePrecise) &&
-        !Number.isNaN(Date.parse(datePrecise)) &&
-        new Date(datePrecise).toISOString().slice(0, 10) === datePrecise;
-
-    if (!dateValide) {
-        return res.status(400).json({
-            erreur: "Veuillez saisir une date de début valide."
-        });
-    }
-}
-
+    telephone_donneur: telephoneDonneurNormalise
+} = validation.mission;
            // 5. Enregistrer le projet avec son propriétaire
 db.run(
     `INSERT INTO projets
@@ -3030,7 +3603,11 @@ app.post("/candidatures", limiteurCandidatures, (req, res) => {
             }
 
             // 3. Récupérer et valider les données
-            const { projet_id, message } = req.body || {};
+            const {
+    projet_id,
+    message,
+    consentement_transmission = 0
+} = req.body || {};
 
             if (
                 !Number.isSafeInteger(projet_id) ||
@@ -3042,10 +3619,20 @@ app.post("/candidatures", limiteurCandidatures, (req, res) => {
                     erreur: "Projet ou message invalide."
                 });
             }
+// Vérifier la valeur du consentement
 
+if (
+    consentement_transmission !== 0 &&
+    consentement_transmission !== 1
+) {
+    return res.status(400).json({
+        erreur: "Valeur de consentement invalide."
+    });
+}
             // 4. Vérifier que le projet est ouvert
             db.get(
-                "SELECT id, statut FROM projets WHERE id = ?",
+                `SELECT id, statut, publication_admin, client_id
+ FROM projets WHERE id = ?`,
                 [projet_id],
                 (err, projet) => {
 
@@ -3075,7 +3662,23 @@ app.post("/candidatures", limiteurCandidatures, (req, res) => {
                             erreur: "Ce projet n'accepte plus de candidatures."
                         });
                     }
+// Déterminer si la mission est administrative
 
+const missionAdministrative =
+    projet.publication_admin === 1 &&
+    projet.client_id === null;
+
+// Enregistrer le consentement uniquement
+// pour les missions administratives
+
+const consentementValide =
+    missionAdministrative &&
+    consentement_transmission === 1 ? 1 : 0;
+
+const dateConsentement =
+    consentementValide === 1
+        ? new Date().toISOString()
+        : null;
                     // 5. Vérifier si le freelance a déjà postulé
                     db.get(
                         `SELECT id FROM candidatures
@@ -3101,33 +3704,68 @@ app.post("/candidatures", limiteurCandidatures, (req, res) => {
                                 });
                             }
 
-                            // 6. Enregistrer la candidature
-                            db.run(
-                                `INSERT INTO candidatures
-                                 (projet_id, freelance_id, message, statut)
-                                 VALUES (?, ?, ?, ?)`,
-                                [
-                                    projet_id,
-                                    req.session.userId,
-                                    message.trim(),
-                                    "En attente"
-                                ],
-                                function (err) {
+                            // 6. Enregistrer la candidature de manière conditionnelle
 
-                                    if (err) {
-                                        console.error(
-                                            "Erreur candidature :",
-                                            err.message
-                                        );
+db.run(
+    `INSERT INTO candidatures (
+        projet_id,
+        freelance_id,
+        message,
+        statut,
+        consentement_transmission,
+        date_consentement
+    )
+    SELECT
+        p.id,
+        ?,
+        ?,
+        'En attente',
+        ?,
+        ?
+    FROM projets AS p
+    WHERE p.id = ?
+      AND LOWER(p.statut) = 'ouvert'
+      AND NOT EXISTS (
+          SELECT 1
+          FROM candidatures AS c
+          WHERE c.projet_id = p.id
+            AND c.freelance_id = ?
+      )`,
+    [
+        req.session.userId,
+        message.trim(),
+        consentementValide,
+        dateConsentement,
+        projet_id,
+        req.session.userId
+    ],
+    function (err) {
 
-                                        return res.status(500).json({
-                                            erreur: "Impossible d'enregistrer la candidature."
-                                        });
-                                    }
+        if (err) {
 
-                                    return res.status(201).json({
-                                        message: "Candidature envoyée avec succès !",
-                                        id: this.lastID
+            console.error(
+                "Erreur candidature :",
+                err.message
+            );
+
+            return res.status(500).json({
+                erreur: "Impossible d'enregistrer la candidature."
+            });
+        }
+
+        if (this.changes === 0) {
+
+            return res.status(409).json({
+                erreur: "La mission n'est plus disponible ou vous avez déjà postulé."
+            });
+        }
+
+        return res.status(201).json({
+            message: "Candidature envoyée avec succès !",
+            id: this.lastID
+        });
+    }
+);
                                     });
                                 }
                             );
@@ -3135,9 +3773,6 @@ app.post("/candidatures", limiteurCandidatures, (req, res) => {
                     );
                 }
             );
-        }
-    );
-});
 
 
 // =====================================
@@ -3237,7 +3872,156 @@ app.get("/projets/:id/candidatures", (req, res) => {
         }
     );
 });
+// ==========================================
+// MODIFICATION DU CONSENTEMENT DE TRANSMISSION
+// ==========================================
 
+app.patch("/candidatures/:id/consentement", (req, res) => {
+
+    // 1. Vérifier la connexion
+    if (!req.session.userId) {
+        return res.status(401).json({
+            erreur: "Vous devez être connecté."
+        });
+    }
+
+    // 2. Vérifier les données reçues
+    const candidatureId = Number(req.params.id);
+
+    const { consentement_transmission } = req.body || {};
+
+    if (!Number.isSafeInteger(candidatureId) || candidatureId <= 0) {
+        return res.status(400).json({
+            erreur: "Identifiant de candidature invalide."
+        });
+    }
+
+    if (
+        consentement_transmission !== 0 &&
+        consentement_transmission !== 1
+    ) {
+        return res.status(400).json({
+            erreur: "Valeur de consentement invalide."
+        });
+    }
+
+    const freelanceId = req.session.userId;
+
+    // 3. Vérifier le rôle freelance
+    db.get(
+        "SELECT role FROM utilisateurs WHERE id = ?",
+        [freelanceId],
+        (err, utilisateur) => {
+
+            if (err) {
+                return res.status(500).json({
+                    erreur: "Erreur de vérification du compte."
+                });
+            }
+
+            if (!utilisateur || utilisateur.role !== "freelance") {
+                return res.status(403).json({
+                    erreur: "Accès réservé aux freelances."
+                });
+            }
+
+            // 4. Vérifier la candidature et son propriétaire
+            db.get(
+                `SELECT
+                    c.id,
+                    p.publication_admin,
+                    p.client_id
+                FROM candidatures AS c
+                INNER JOIN projets AS p
+                    ON c.projet_id = p.id
+                WHERE c.id = ?
+                AND c.freelance_id = ?`,
+                [candidatureId, freelanceId],
+                (err, candidature) => {
+
+                    if (err) {
+                        return res.status(500).json({
+                            erreur: "Erreur de vérification de la candidature."
+                        });
+                    }
+
+                    if (!candidature) {
+                        return res.status(404).json({
+                            erreur: "Candidature introuvable."
+                        });
+                    }
+
+                    // 5. Vérifier la publication administrative
+                    if (
+                        candidature.publication_admin !== 1 ||
+                        candidature.client_id !== null
+                    ) {
+                        return res.status(403).json({
+                            erreur: "Cette candidature ne permet pas de modifier un consentement de transmission."
+                        });
+                    }
+
+                    // 6. Mettre à jour le consentement
+                    const nouvelleDate = new Date().toISOString();
+
+                    db.run(
+                        `UPDATE candidatures
+                        SET
+                            date_consentement = CASE
+                                WHEN ? = 0 THEN NULL
+                                WHEN consentement_transmission = 1
+                                    AND date_consentement IS NOT NULL
+                                    THEN date_consentement
+                                ELSE ?
+                            END,
+                            consentement_transmission = ?
+                        WHERE id = ?
+                        AND freelance_id = ?
+                        AND EXISTS (
+                            SELECT 1
+                            FROM projets AS p
+                            WHERE p.id = candidatures.projet_id
+                            AND p.publication_admin = 1
+                            AND p.client_id IS NULL
+                        )`,
+                        [
+                            consentement_transmission,
+                            nouvelleDate,
+                            consentement_transmission,
+                            candidatureId,
+                            freelanceId
+                        ],
+                        function (err) {
+
+                            if (err) {
+                                return res.status(500).json({
+                                    erreur: "Impossible de modifier le consentement."
+                                });
+                            }
+
+                            if (this.changes === 0) {
+                                return res.status(404).json({
+                                    erreur: "Candidature introuvable ou non modifiable."
+                                });
+                            }
+
+                            return res.status(200).json({
+                                consentement_transmission,
+                                message: consentement_transmission === 1
+                                    ? "Autorisation de transmission enregistrée."
+                                    : "Autorisation de transmission retirée."
+                            });
+
+                        }
+                    );
+
+                }
+            );
+
+        }
+    );
+
+});
 
 
 /* ==========================================
@@ -3245,6 +4029,7 @@ app.get("/projets/:id/candidatures", (req, res) => {
 ========================================== */
 
 app.get("/mes-candidatures", (req, res) => {
+    res.set("Cache-Control", "no-store");
 
     // 1. Vérifier la connexion
     if (!req.session.userId) {
@@ -3272,14 +4057,19 @@ app.get("/mes-candidatures", (req, res) => {
             }
 
             // 3. Récupérer uniquement ses candidatures
-            const sql = `
+       const sql = `
     SELECT
         c.id,
         c.projet_id,
         c.message,
         c.statut,
+        c.message_refus,
         c.date_candidature,
-        p.titre AS projet_titre
+        c.consentement_transmission,
+        c.date_consentement,
+        p.titre AS projet_titre,
+        p.publication_admin,
+        p.client_id
     FROM candidatures AS c
     JOIN projets AS p ON c.projet_id = p.id
     WHERE c.freelance_id = ?
@@ -3306,206 +4096,232 @@ app.get("/mes-candidatures", (req, res) => {
 // ACCEPTER UNE CANDIDATURE
 // ==========================================
 
-app.patch("/candidatures/:id/accepter", (req, res) => {
+app.patch("/candidatures/:id/accepter", async (req, res) => {
 
     // 1. Vérifier la connexion
+
     if (!req.session.userId) {
         return res.status(401).json({
             erreur: "Vous devez être connecté."
         });
     }
 
+    const clientId = req.session.userId;
     const candidatureId = Number(req.params.id);
 
     // 2. Vérifier l'identifiant
+
     if (!Number.isSafeInteger(candidatureId) || candidatureId <= 0) {
         return res.status(400).json({
             erreur: "Identifiant de candidature invalide."
         });
     }
 
-    // 3. Vérifier le rôle client
-    db.get(
-        "SELECT role FROM utilisateurs WHERE id = ?",
-        [req.session.userId],
-        (err, utilisateur) => {
+    // 3. Créer une connexion SQLite dédiée
+
+    const transactionDb = new sqlite3.Database(cheminDB);
+
+    transactionDb.configure("busyTimeout", 5000);
+
+    let transactionActive = false;
+
+    // Fonctions permettant d'utiliser await
+
+    const lire = (sql, params = []) => new Promise((resolve, reject) => {
+
+        transactionDb.get(sql, params, (err, resultat) => {
+            if (err) return reject(err);
+            resolve(resultat);
+        });
+
+    });
+
+    const executer = (sql, params = []) => new Promise((resolve, reject) => {
+
+        transactionDb.run(sql, params, function (err) {
+            if (err) return reject(err);
+            resolve({ changes: this.changes });
+        });
+
+    });
+
+    // Annuler la transaction
+
+    async function annuler(statutHTTP, message) {
+
+        if (transactionActive) {
+            await executer("ROLLBACK");
+            transactionActive = false;
+        }
+
+        return res.status(statutHTTP).json({
+            erreur: message
+        });
+    }
+
+    try {
+
+        // 4. Activer les clés étrangères
+
+        await executer("PRAGMA foreign_keys = ON");
+
+        // 5. Démarrer la transaction
+
+        await executer("BEGIN IMMEDIATE TRANSACTION");
+
+        transactionActive = true;
+
+        // 6. Vérifier le rôle client
+
+        const utilisateur = await lire(
+            "SELECT role FROM utilisateurs WHERE id = ?",
+            [clientId]
+        );
+
+        if (!utilisateur || utilisateur.role !== "client") {
+            return await annuler(
+                403,
+                "Accès réservé aux clients."
+            );
+        }
+
+        // 7. Vérifier la candidature et son propriétaire
+
+        const candidature = await lire(
+            `SELECT
+                c.id,
+                c.projet_id,
+                c.statut AS statut_candidature,
+                p.statut AS statut_projet
+             FROM candidatures AS c
+             JOIN projets AS p ON c.projet_id = p.id
+             WHERE c.id = ?
+               AND p.client_id = ?
+               AND p.publication_admin = 0`,
+            [candidatureId, clientId]
+        );
+
+        if (!candidature) {
+            return await annuler(
+                403,
+                "Candidature introuvable ou accès interdit."
+            );
+        }
+
+        if (candidature.statut_candidature !== "En attente") {
+            return await annuler(
+                409,
+                "Cette candidature n'est plus en attente."
+            );
+        }
+
+        if (candidature.statut_projet !== "ouvert") {
+            return await annuler(
+                409,
+                "Ce projet n'est plus ouvert."
+            );
+        }
+
+        // 8. Accepter la candidature
+
+        const acceptation = await executer(
+            `UPDATE candidatures
+             SET statut = 'Acceptée'
+             WHERE id = ?
+               AND statut = 'En attente'`,
+            [candidatureId]
+        );
+
+        if (acceptation.changes !== 1) {
+            return await annuler(
+                409,
+                "La candidature a changé de statut."
+            );
+        }
+
+        // 9. Passer le projet en cours
+
+        const modification = await executer(
+            `UPDATE projets
+             SET statut = 'en cours'
+             WHERE id = ?
+               AND client_id = ?
+               AND publication_admin = 0
+               AND statut = 'ouvert'`,
+            [candidature.projet_id, clientId]
+        );
+
+        if (modification.changes !== 1) {
+            return await annuler(
+                409,
+                "Le projet a changé de statut."
+            );
+        }
+
+        // 10. Refuser les autres candidatures
+
+        await executer(
+            `UPDATE candidatures
+             SET statut = 'Refusée'
+             WHERE projet_id = ?
+               AND id != ?
+               AND statut = 'En attente'`,
+            [candidature.projet_id, candidatureId]
+        );
+
+        // 11. Valider la transaction
+
+        await executer("COMMIT");
+
+        transactionActive = false;
+
+        return res.status(200).json({
+            message: "Candidature acceptée et projet en cours.",
+            candidature_id: candidatureId,
+            projet_id: candidature.projet_id,
+            statut: "Acceptée",
+            statut_projet: "en cours"
+        });
+
+    } catch (err) {
+
+        console.error(
+            "Erreur acceptation candidature :",
+            err.message
+        );
+
+        if (transactionActive) {
+
+            try {
+                await executer("ROLLBACK");
+                transactionActive = false;
+            } catch (rollbackErr) {
+                console.error(
+                    "Erreur ROLLBACK :",
+                    rollbackErr.message
+                );
+            }
+        }
+
+        return res.status(500).json({
+            erreur: "Impossible de finaliser l'acceptation."
+        });
+
+    } finally {
+
+        // 12. Fermer la connexion dédiée
+
+        transactionDb.close(err => {
 
             if (err) {
-                return res.status(500).json({
-                    erreur: "Erreur de vérification du compte."
-                });
+                console.error(
+                    "Erreur fermeture SQLite :",
+                    err.message
+                );
             }
 
-            if (!utilisateur || utilisateur.role !== "client") {
-                return res.status(403).json({
-                    erreur: "Accès réservé aux clients."
-                });
-            }
-
-            // 4. Démarrer une transaction
-            db.serialize(() => {
-
-                db.run("BEGIN IMMEDIATE TRANSACTION", (err) => {
-
-                    if (err) {
-                        return res.status(500).json({
-                            erreur: "Impossible de démarrer l'opération."
-                        });
-                    }
-
-                    // Annuler les modifications en cas d'échec
-                    function annuler(statutHTTP, message) {
-
-                        db.run("ROLLBACK", (rollbackErr) => {
-
-                            if (rollbackErr) {
-                                console.error(
-                                    "Erreur ROLLBACK :",
-                                    rollbackErr.message
-                                );
-                            }
-
-                            return res.status(statutHTTP).json({
-                                erreur: message
-                            });
-                        });
-                    }
-
-                    // 5. Vérifier la candidature et le projet
-                    db.get(
-                        `SELECT
-                            c.id,
-                            c.statut AS statut_candidature,
-                            c.projet_id,
-                            p.statut AS statut_projet
-                         FROM candidatures AS c
-                         JOIN projets AS p ON c.projet_id = p.id
-                         WHERE c.id = ? AND p.client_id = ?`,
-                        [candidatureId, req.session.userId],
-                        (err, candidature) => {
-
-                            if (err) {
-                                return annuler(
-                                    500,
-                                    "Erreur de vérification de la candidature."
-                                );
-                            }
-
-                            if (!candidature) {
-                                return annuler(
-                                    403,
-                                    "Candidature introuvable ou accès interdit."
-                                );
-                            }
-
-                            if (candidature.statut_candidature !== "En attente") {
-                                return annuler(
-                                    409,
-                                    "Cette candidature n'est plus en attente."
-                                );
-                            }
-
-                            if (candidature.statut_projet !== "ouvert") {
-                                return annuler(
-                                    409,
-                                    "Ce projet n'est plus ouvert."
-                                );
-                            }
-
-                            // 6. Accepter la candidature
-                            db.run(
-                                `UPDATE candidatures
-                                 SET statut = 'Acceptée'
-                                 WHERE id = ? AND statut = 'En attente'`,
-                                [candidatureId],
-                                function (err) {
-
-                                    if (err) {
-                                        return annuler(
-                                            500,
-                                            "Impossible d'accepter la candidature."
-                                        );
-                                    }
-
-                                    if (this.changes !== 1) {
-                                        return annuler(
-                                            409,
-                                            "La candidature a changé de statut."
-                                        );
-                                    }
-
-                                    // 7. Passer le projet en cours
-                                    db.run(
-                                        `UPDATE projets
-                                         SET statut = 'en cours'
-                                         WHERE id = ? AND statut = 'ouvert'`,
-                                        [candidature.projet_id],
-                                        function (err) {
-
-                                            if (err) {
-                                                return annuler(
-                                                    500,
-                                                    "Impossible de modifier le projet."
-                                                );
-                                            }
-
-                                            if (this.changes !== 1) {
-                                                return annuler(
-                                                    409,
-                                                    "Le projet a changé de statut."
-                                                );
-                                            }
-
-                                            // 8. Refuser les autres candidatures
-                                            db.run(
-                                                `UPDATE candidatures
-                                                 SET statut = 'Refusée'
-                                                 WHERE projet_id = ?
-                                                   AND id != ?
-                                                   AND statut = 'En attente'`,
-                                                [
-                                                    candidature.projet_id,
-                                                    candidatureId
-                                                ],
-                                                (err) => {
-
-                                                    if (err) {
-                                                        return annuler(
-                                                            500,
-                                                            "Impossible de mettre à jour les autres candidatures."
-                                                        );
-                                                    }
-
-                                                    // 9. Valider la transaction
-                                                    db.run("COMMIT", (err) => {
-
-                                                        if (err) {
-                                                            return annuler(
-                                                                500,
-                                                                "Impossible de finaliser l'acceptation."
-                                                            );
-                                                        }
-
-                                                        return res.status(200).json({
-                                                            message: "Candidature acceptée et projet en cours.",
-                                                            candidature_id: candidatureId,
-                                                            projet_id: candidature.projet_id,
-                                                            statut: "Acceptée",
-                                                            statut_projet: "en cours"
-                                                        });
-                                                    });
-                                                }
-                                            );
-                                        }
-                                    );
-                                }
-                            );
-                        }
-                    );
-                });
-            });
-        }
-    );
+        });
+    }
 });
 
 
@@ -3516,13 +4332,17 @@ app.patch("/candidatures/:id/accepter", (req, res) => {
 app.patch("/candidatures/:id/refuser", (req, res) => {
 
     // 1. Vérifier la connexion
+
     if (!req.session.userId) {
         return res.status(401).json({
             erreur: "Vous devez être connecté."
         });
     }
 
+    const clientId = req.session.userId;
+
     // 2. Vérifier l'identifiant
+
     const candidatureId = Number(req.params.id);
 
     if (!Number.isSafeInteger(candidatureId) || candidatureId <= 0) {
@@ -3531,10 +4351,26 @@ app.patch("/candidatures/:id/refuser", (req, res) => {
         });
     }
 
-    // 3. Vérifier le rôle client
+    // 3. Vérifier le message facultatif
+
+    const { message_refus = "" } = req.body || {};
+
+    if (
+        typeof message_refus !== "string" ||
+        message_refus.length > 500
+    ) {
+        return res.status(400).json({
+            erreur: "Le message doit contenir au maximum 500 caractères."
+        });
+    }
+
+    const messageRefus = message_refus.trim() || null;
+
+    // 4. Vérifier le rôle client
+
     db.get(
         "SELECT role FROM utilisateurs WHERE id = ?",
-        [req.session.userId],
+        [clientId],
         (err, utilisateur) => {
 
             if (err) {
@@ -3549,13 +4385,22 @@ app.patch("/candidatures/:id/refuser", (req, res) => {
                 });
             }
 
-            // 4. Vérifier que le client possède le projet
+            // 5. Vérifier le propriétaire et la mission
+
             db.get(
-                `SELECT c.id, c.statut
-                 FROM candidatures AS c
-                 JOIN projets AS p ON c.projet_id = p.id
-                 WHERE c.id = ? AND p.client_id = ?`,
-                [candidatureId, req.session.userId],
+                `SELECT
+    c.id,
+    c.statut,
+    p.statut AS statut_projet,
+    p.titre AS titre_mission,
+    u.email AS email_freelance
+ FROM candidatures AS c
+ JOIN projets AS p ON c.projet_id = p.id
+ JOIN utilisateurs AS u ON c.freelance_id = u.id
+ WHERE c.id = ?
+   AND p.client_id = ?
+   AND p.publication_admin = 0`,
+                [candidatureId, clientId],
                 (err, candidature) => {
 
                     if (err) {
@@ -3570,22 +4415,46 @@ app.patch("/candidatures/:id/refuser", (req, res) => {
                         });
                     }
 
-                    // 5. Refuser uniquement une candidature en attente
+                    // 6. Vérifier les statuts
+
                     if (candidature.statut !== "En attente") {
                         return res.status(409).json({
                             erreur: "Cette candidature n'est plus en attente."
                         });
                     }
 
-                    // 6. Enregistrer le refus dans SQLite
+                    if (candidature.statut_projet !== "ouvert") {
+                        return res.status(409).json({
+                            erreur: "Ce projet n'est plus ouvert."
+                        });
+                    }
+
+                    // 7. Enregistrer le refus et le message
+
                     db.run(
                         `UPDATE candidatures
-                         SET statut = ?
-                         WHERE id = ? AND statut = ?`,
-                        ["Refusée", candidatureId, "En attente"],
+                         SET statut = 'Refusée',
+                             message_refus = ?
+                         WHERE id = ?
+                           AND statut = 'En attente'
+                           AND EXISTS (
+                               SELECT 1
+                               FROM projets AS p
+                               WHERE p.id = candidatures.projet_id
+                                 AND p.client_id = ?
+                                 AND p.publication_admin = 0
+                                 AND p.statut = 'ouvert'
+                           )`,
+                        [messageRefus, candidatureId, clientId],
                         function (err) {
 
                             if (err) {
+
+                                console.error(
+                                    "Erreur refus candidature :",
+                                    err.message
+                                );
+
                                 return res.status(500).json({
                                     erreur: "Impossible de refuser la candidature."
                                 });
@@ -3593,15 +4462,26 @@ app.patch("/candidatures/:id/refuser", (req, res) => {
 
                             if (this.changes === 0) {
                                 return res.status(409).json({
-                                    erreur: "La candidature a déjà changé de statut."
+                                    erreur: "La candidature ou la mission a changé de statut."
                                 });
                             }
 
-                            return res.status(200).json({
-                                message: "Candidature refusée avec succès.",
-                                candidature_id: candidatureId,
-                                statut: "Refusée"
-                            });
+                           // 8. Confirmer le refus au client
+res.status(200).json({
+    message: "Candidature refusée avec succès.",
+    candidature_id: candidatureId,
+    statut: "Refusée",
+    message_refus: messageRefus
+});
+
+// 9. Notifier le freelance par email
+void envoyerEmailRefusCandidature(
+    candidature.email_freelance,
+    candidature.titre_mission,
+    messageRefus
+);
+
+return;
                         }
                     );
                 }
@@ -3609,7 +4489,6 @@ app.patch("/candidatures/:id/refuser", (req, res) => {
         }
     );
 });
-
 // =====================================
 // MODIFIER LE STATUT D'UN PROJET (CLIENT)
 // =====================================
@@ -4087,6 +4966,863 @@ app.get("/client/candidatures", (req, res) => {
     );
 });
 
+// ========================================
+// GESTION ADMINISTRATIVE DES ENTREPRISES
+// ========================================
+
+app.post("/admin/entreprises", verifierAdmin, (req, res) => {
+
+    const {
+        raison_sociale = "",
+        rccm = "",
+        ninea = "",
+        email_professionnel = "",
+        representant = ""
+    } = req.body || {};
+
+    const champs = [
+        [raison_sociale, 150],
+        [rccm, 100],
+        [ninea, 50],
+        [email_professionnel, 254],
+        [representant, 150]
+    ];
+
+    if (champs.some(([valeur, max]) =>
+        typeof valeur !== "string" || valeur.length > max
+    )) {
+        return res.status(400).json({
+            erreur: "Informations de l'entreprise invalides."
+        });
+    }
+
+    if (!raison_sociale.trim()) {
+        return res.status(400).json({
+            erreur: "La raison sociale est obligatoire."
+        });
+    }
+
+    const email = email_professionnel.trim().toLowerCase();
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({
+            erreur: "Adresse email professionnelle invalide."
+        });
+    }
+
+    db.run(`
+        INSERT INTO entreprises (
+            raison_sociale,
+            rccm,
+            ninea,
+            email_professionnel,
+            representant
+        )
+        VALUES (?, ?, ?, ?, ?)
+    `, [
+        raison_sociale.trim(),
+        rccm.trim().toUpperCase() || null,
+        ninea.trim().toUpperCase() || null,
+        email || null,
+        representant.trim() || null
+
+    ], function (err) {
+
+        if (err) {
+
+            if (err.code === "SQLITE_CONSTRAINT") {
+                return res.status(409).json({
+                    erreur: "Ce RCCM ou NINEA est déjà enregistré."
+                });
+            }
+
+            console.error("Erreur création entreprise :", err.code);
+
+            return res.status(500).json({
+                erreur: "Impossible d'enregistrer l'entreprise."
+            });
+        }
+
+        return res.status(201).json({
+            message: "Entreprise enregistrée avec succès.",
+            id: this.lastID,
+            verifiee: 0
+        });
+
+    });
+
+});
+
+
+// ========================================
+// LISTE ADMINISTRATIVE DES ENTREPRISES
+// ========================================
+
+app.get("/admin/entreprises", verifierAdmin, (req, res) => {
+
+    res.set("Cache-Control", "no-store");
+
+    db.all(`
+        SELECT
+            id,
+            raison_sociale,
+            rccm,
+            ninea,
+            email_professionnel,
+            representant,
+            existence_verifiee,
+            representant_verifie,
+            contact_verifie,
+            verifiee,
+            reference_verification,
+            date_verification,
+            date_creation
+        FROM entreprises
+        ORDER BY id DESC
+    `, [], (err, entreprises) => {
+
+        if (err) {
+            return res.status(500).json({
+                erreur: "Impossible de charger les entreprises."
+            });
+        }
+
+        return res.json(entreprises);
+
+    });
+
+});
+// ========================================
+// VERIFICATION DES ENTREPRISES
+// ========================================
+
+app.patch("/admin/entreprises/:id/verification", verifierAdmin, (req, res) => {
+
+    const entrepriseId = Number(req.params.id);
+
+    if (!Number.isSafeInteger(entrepriseId) || entrepriseId <= 0) {
+        return res.status(400).json({
+            erreur: "Identifiant entreprise invalide."
+        });
+    }
+
+    const {
+        verifiee,
+        existence_verifiee,
+        representant_verifie,
+        contact_verifie,
+        reference_verification = ""
+    } = req.body || {};
+
+    if (verifiee !== 0 && verifiee !== 1) {
+        return res.status(400).json({
+            erreur: "Statut de vérification invalide."
+        });
+    }
+
+    if (
+        typeof reference_verification !== "string" ||
+        reference_verification.length > 500 ||
+        !reference_verification.trim()
+    ) {
+        return res.status(400).json({
+            erreur: "Une référence ou un motif est obligatoire."
+        });
+    }
+
+    if (verifiee === 1 && (
+        existence_verifiee !== 1 ||
+        representant_verifie !== 1 ||
+        contact_verifie !== 1
+    )) {
+        return res.status(400).json({
+            erreur: "Les trois contrôles sont obligatoires."
+        });
+    }
+
+    db.run(`
+        UPDATE entreprises
+        SET
+            existence_verifiee = ?,
+            representant_verifie = ?,
+            contact_verifie = ?,
+            verifiee = ?,
+            reference_verification = ?,
+            date_verification = CASE
+                WHEN ? = 1 THEN CURRENT_TIMESTAMP
+                ELSE NULL
+            END
+        WHERE id = ?
+    `, [
+        verifiee,
+        verifiee,
+        verifiee,
+        verifiee,
+        reference_verification.trim(),
+        verifiee,
+        entrepriseId
+
+    ], function (err) {
+
+        if (err) {
+            console.error("Erreur vérification entreprise :", err.code);
+
+            return res.status(500).json({
+                erreur: "Impossible de modifier la vérification."
+            });
+        }
+
+        if (this.changes === 0) {
+            return res.status(404).json({
+                erreur: "Entreprise introuvable."
+            });
+        }
+
+        return res.status(200).json({
+            id: entrepriseId,
+            verifiee,
+            message: verifiee === 1
+                ? "Entreprise vérifiée avec succès."
+                : "Vérification de l'entreprise retirée."
+        });
+
+    });
+
+});
+// ========================================
+// RATTACHEMENT ADMINISTRATIF DES ENTREPRISES
+// ========================================
+
+app.patch("/admin/entreprises/:id/rattachement", verifierAdmin, (req, res) => {
+
+    const entrepriseId = Number(req.params.id);
+
+    const {
+        type,
+        cible_id,
+        confirmation
+    } = req.body || {};
+
+    if (
+        !Number.isSafeInteger(entrepriseId) ||
+        entrepriseId <= 0 ||
+        !Number.isSafeInteger(cible_id) ||
+        cible_id <= 0
+    ) {
+        return res.status(400).json({
+            erreur: "Identifiants invalides."
+        });
+    }
+
+    if (type !== "client" && type !== "mission") {
+        return res.status(400).json({
+            erreur: "Type de rattachement invalide."
+        });
+    }
+
+    if (confirmation !== true) {
+        return res.status(400).json({
+            erreur: "La confirmation du rattachement est obligatoire."
+        });
+    }
+
+    const sql = type === "client"
+        ? `
+            UPDATE utilisateurs
+            SET entreprise_id = ?
+            WHERE id = ?
+            AND role = 'client'
+            AND (entreprise_id IS NULL OR entreprise_id = ?)
+            AND EXISTS (
+                SELECT 1 FROM entreprises WHERE id = ?
+            )
+        `
+        : `
+            UPDATE projets
+            SET entreprise_id = ?
+            WHERE id = ?
+            AND type_donneur = 'organisation'
+            AND (entreprise_id IS NULL OR entreprise_id = ?)
+            AND EXISTS (
+                SELECT 1 FROM entreprises WHERE id = ?
+            )
+            AND (
+                (publication_admin = 1 AND client_id IS NULL)
+                OR (
+                    publication_admin = 0
+                    AND EXISTS (
+                        SELECT 1 FROM utilisateurs u
+                        WHERE u.id = projets.client_id
+                        AND u.role = 'client'
+                        AND u.entreprise_id = ?
+                    )
+                )
+            )
+        `;
+
+    const parametres = [
+        entrepriseId,
+        cible_id,
+        entrepriseId,
+        entrepriseId
+    ];
+
+    if (type === "mission") {
+        parametres.push(entrepriseId);
+    }
+
+    db.run(sql, parametres, function (err) {
+
+        if (err) {
+            console.error("Erreur rattachement entreprise :", err.code);
+
+            return res.status(500).json({
+                erreur: "Impossible de rattacher l'entreprise."
+            });
+        }
+
+        if (this.changes === 0) {
+            return res.status(409).json({
+                erreur: "Rattachement impossible ou non autorisé."
+            });
+        }
+
+        return res.status(200).json({
+            message: "Rattachement effectué avec succès.",
+            entreprise_id: entrepriseId,
+            type,
+            cible_id
+        });
+
+    });
+
+});
+// ==========================================
+// DETACHER UNE ENTREPRISE
+// ==========================================
+
+app.patch("/admin/entreprises/:id/detachement", verifierAdmin, (req, res) => {
+
+    const entrepriseId = Number(req.params.id);
+
+    const {
+        type,
+        cible_id,
+        confirmation
+    } = req.body || {};
+
+    // 1. Vérifier les identifiants
+
+    if (
+        !Number.isSafeInteger(entrepriseId) ||
+        entrepriseId <= 0 ||
+        !Number.isSafeInteger(cible_id) ||
+        cible_id <= 0
+    ) {
+        return res.status(400).json({
+            erreur: "Identifiants invalides."
+        });
+    }
+
+    // 2. Vérifier le type
+
+    if (type !== "client" && type !== "mission") {
+        return res.status(400).json({
+            erreur: "Type de détachement invalide."
+        });
+    }
+
+    // 3. Exiger une confirmation
+
+    if (confirmation !== true) {
+        return res.status(400).json({
+            erreur: "La confirmation du détachement est obligatoire."
+        });
+    }
+
+    // 4. Préparer le détachement
+
+    const sql = type === "client"
+        ? `
+            UPDATE utilisateurs
+            SET entreprise_id = NULL
+            WHERE id = ?
+            AND role = 'client'
+            AND entreprise_id = ?
+            AND NOT EXISTS (
+                SELECT 1
+                FROM projets AS p
+                WHERE p.client_id = utilisateurs.id
+                AND p.entreprise_id = utilisateurs.entreprise_id
+            )
+        `
+        : `
+            UPDATE projets
+            SET entreprise_id = NULL
+            WHERE id = ?
+            AND entreprise_id = ?
+        `;
+
+    // 5. Exécuter le détachement
+
+    db.run(sql, [cible_id, entrepriseId], function (err) {
+
+        if (err) {
+
+            console.error(
+                "Erreur détachement entreprise :", err.code
+            );
+
+            return res.status(500).json({
+                erreur: "Impossible de détacher l'entreprise."
+            });
+        }
+
+        if (this.changes === 0) {
+
+            return res.status(409).json({
+                erreur: type === "client"
+                    ? "Détachement impossible. Vérifiez le rattachement et détachez d'abord les missions associées."
+                    : "Mission introuvable ou non rattachée à cette entreprise."
+            });
+        }
+
+        return res.status(200).json({
+            message: "Détachement effectué avec succès.",
+            entreprise_id: entrepriseId,
+            type,
+            cible_id
+        });
+
+    });
+
+});
+/* =====================================
+   CANDIDATURES REÇUES PAR KËRTECH TALENT
+===================================== */
+
+app.get("/admin/candidatures", verifierAdmin, (req, res) => {
+
+    // 1. Empêcher la mise en cache des données
+
+    res.set("Cache-Control", "no-store");
+
+    // 2. Récupérer les candidatures administratives
+
+    const sql = `
+       SELECT
+    c.id,
+    c.projet_id,
+    c.freelance_id,
+    c.message,
+    c.statut,
+    c.date_candidature,
+    c.consentement_transmission,
+    c.date_consentement,
+    p.titre AS projet_titre,
+p.statut AS statut_projet,
+p.nom_donneur,
+    u.nom AS freelance_nom
+
+FROM candidatures AS c
+
+INNER JOIN projets AS p
+    ON c.projet_id = p.id
+
+INNER JOIN utilisateurs AS u
+    ON c.freelance_id = u.id
+
+WHERE p.publication_admin = 1
+    AND p.client_id IS NULL
+
+ORDER BY c.id DESC
+`;
+    // 3. Exécuter la requête
+
+    db.all(sql, [], (err, candidatures) => {
+
+        if (err) {
+
+            console.error(
+                "Erreur candidatures administratives :",
+                err.message
+            );
+
+            return res.status(500).json({
+                erreur: "Impossible de récupérer les candidatures."
+            });
+        }
+
+        return res.status(200).json(candidatures);
+    });
+});
+// ==========================================
+// REFUSER UNE CANDIDATURE - ADMINISTRATEUR
+// ==========================================
+
+app.patch("/admin/candidatures/:id/refuser", verifierAdmin, (req, res) => {
+
+    const candidatureId = Number(req.params.id);
+
+    // 1. Vérifier l'identifiant
+    if (!Number.isSafeInteger(candidatureId) || candidatureId <= 0) {
+        return res.status(400).json({
+            erreur: "Identifiant de candidature invalide."
+        });
+    }
+
+    // 2. Vérifier la candidature et la mission
+    db.get(
+        `SELECT c.id, c.statut,
+                p.statut AS statut_projet
+         FROM candidatures AS c
+         JOIN projets AS p ON c.projet_id = p.id
+         WHERE c.id = ?
+           AND p.publication_admin = 1
+           AND p.client_id IS NULL`,
+        [candidatureId],
+        (err, candidature) => {
+
+            if (err) {
+                return res.status(500).json({
+                    erreur: "Erreur de vérification de la candidature."
+                });
+            }
+
+            if (!candidature) {
+                return res.status(404).json({
+                    erreur: "Candidature administrative introuvable."
+                });
+            }
+
+            // 3. Vérifier les statuts
+            if (candidature.statut !== "En attente") {
+                return res.status(409).json({
+                    erreur: "Cette candidature n'est plus en attente."
+                });
+            }
+
+            if (candidature.statut_projet !== "ouvert") {
+                return res.status(409).json({
+                    erreur: "Cette mission n'est plus ouverte."
+                });
+            }
+
+            // 4. Enregistrer le refus
+            db.run(
+                `UPDATE candidatures
+                 SET statut = 'Refusée'
+                 WHERE id = ?
+                   AND statut = 'En attente'
+                   AND EXISTS (
+                       SELECT 1
+                       FROM projets AS p
+                       WHERE p.id = candidatures.projet_id
+                         AND p.publication_admin = 1
+                         AND p.client_id IS NULL
+                         AND p.statut = 'ouvert'
+                   )`,
+                [candidatureId],
+                function (err) {
+
+                    if (err) {
+                        return res.status(500).json({
+                            erreur: "Impossible de refuser la candidature."
+                        });
+                    }
+
+                    if (this.changes !== 1) {
+                        return res.status(409).json({
+                            erreur: "La candidature ou la mission a changé de statut."
+                        });
+                    }
+
+                    return res.status(200).json({
+                        message: "Candidature refusée avec succès.",
+                        candidature_id: candidatureId,
+                        statut: "Refusée"
+                    });
+                }
+            );
+        }
+    );
+});
+app.patch("/admin/projets/:id/terminer", verifierAdmin, (req, res) => {
+
+    const projetId = Number(req.params.id);
+
+    // 1. Vérifier l'identifiant de la mission
+
+    if (!Number.isSafeInteger(projetId) || projetId <= 0) {
+        return res.status(400).json({
+            erreur: "Identifiant de mission invalide."
+        });
+    }
+
+    // 2. Terminer uniquement une mission administrative en cours
+
+    db.run(
+        `UPDATE projets
+         SET statut = 'terminé'
+         WHERE id = ?
+           AND publication_admin = 1
+           AND client_id IS NULL
+           AND statut = 'en cours'`,
+        [projetId],
+        function (err) {
+
+            if (err) {
+                console.error(
+                    "Erreur clôture mission administrative :",
+                    err.message
+                );
+
+                return res.status(500).json({
+                    erreur: "Impossible de terminer la mission."
+                });
+            }
+
+            if (this.changes === 0) {
+                return res.status(409).json({
+                    erreur: "Mission introuvable, non autorisée ou statut incompatible."
+                });
+            }
+
+            return res.status(200).json({
+                message: "Mission terminée avec succès !",
+                id: projetId,
+                statut: "terminé"
+            });
+        }
+    );
+});
+// ==========================================
+// ACCEPTER UNE CANDIDATURE - ADMINISTRATEUR
+// ==========================================
+
+app.patch("/admin/candidatures/:id/accepter", verifierAdmin, async (req, res) => {
+
+    const candidatureId = Number(req.params.id);
+
+    // 1. Vérifier l'identifiant
+    if (!Number.isSafeInteger(candidatureId) || candidatureId <= 0) {
+        return res.status(400).json({
+            erreur: "Identifiant de candidature invalide."
+        });
+    }
+
+    let dbTransaction = null;
+    let transactionActive = false;
+
+    try {
+
+        // 2. Ouvrir une connexion SQLite dédiée
+        await new Promise((resolve, reject) => {
+            dbTransaction = new sqlite3.Database(
+                cheminDB,
+                sqlite3.OPEN_READWRITE,
+                (err) => {
+                    if (err) {
+                        dbTransaction = null;
+                        return reject(err);
+                    }
+
+                    resolve();
+                }
+            );
+        });
+
+        dbTransaction.configure("busyTimeout", 5000);
+
+        // 3. Préparer les fonctions SQLite
+        const executer = (sql, parametres = []) => {
+            return new Promise((resolve, reject) => {
+                dbTransaction.run(sql, parametres, function (err) {
+                    if (err) return reject(err);
+                    resolve(this.changes);
+                });
+            });
+        };
+
+        const lire = (sql, parametres = []) => {
+            return new Promise((resolve, reject) => {
+                dbTransaction.get(sql, parametres, (err, ligne) => {
+                    if (err) return reject(err);
+                    resolve(ligne);
+                });
+            });
+        };
+
+        // Activer les contraintes de clés étrangères
+        await executer("PRAGMA foreign_keys = ON");
+
+        // 4. Démarrer la transaction
+        await executer("BEGIN IMMEDIATE TRANSACTION");
+        transactionActive = true;
+
+        // Annuler proprement une opération refusée
+        const annuler = async (statutHTTP, message) => {
+            await executer("ROLLBACK");
+            transactionActive = false;
+
+            return res.status(statutHTTP).json({
+                erreur: message
+            });
+        };
+
+        // 5. Vérifier la candidature administrative
+        const candidature = await lire(
+            `SELECT
+                c.id,
+                c.projet_id,
+                c.statut AS statut_candidature,
+                c.consentement_transmission,
+                c.date_consentement,
+                p.statut AS statut_projet
+             FROM candidatures AS c
+             JOIN projets AS p ON c.projet_id = p.id
+             WHERE c.id = ?
+               AND p.publication_admin = 1
+               AND p.client_id IS NULL`,
+            [candidatureId]
+        );
+
+        if (!candidature) {
+            return await annuler(
+                404,
+                "Candidature administrative introuvable."
+            );
+        }
+
+        // 6. Vérifier les statuts
+        if (candidature.statut_candidature !== "En attente") {
+            return await annuler(
+                409,
+                "Cette candidature n'est plus en attente."
+            );
+        }
+
+        if (candidature.statut_projet !== "ouvert") {
+            return await annuler(
+                409,
+                "Cette mission n'est plus ouverte."
+            );
+        }
+
+        // 7. Vérifier le consentement du freelance
+        if (
+            candidature.consentement_transmission !== 1 ||
+            !candidature.date_consentement ||
+            !Number.isFinite(Date.parse(candidature.date_consentement))
+        ) {
+            return await annuler(
+                409,
+                "Le freelance n'a pas autorisé la transmission de sa candidature."
+            );
+        }
+
+        // 8. Accepter la candidature
+        const candidatureModifiee = await executer(
+            `UPDATE candidatures
+             SET statut = 'Acceptée'
+             WHERE id = ?
+               AND statut = 'En attente'`,
+            [candidatureId]
+        );
+
+        if (candidatureModifiee !== 1) {
+            return await annuler(
+                409,
+                "La candidature a changé de statut."
+            );
+        }
+
+        // 9. Passer la mission en cours
+        const projetModifie = await executer(
+            `UPDATE projets
+             SET statut = 'en cours'
+             WHERE id = ?
+               AND statut = 'ouvert'
+               AND publication_admin = 1
+               AND client_id IS NULL`,
+            [candidature.projet_id]
+        );
+
+        if (projetModifie !== 1) {
+            return await annuler(
+                409,
+                "La mission a changé de statut."
+            );
+        }
+
+        // 10. Refuser les autres candidatures en attente
+        await executer(
+            `UPDATE candidatures
+             SET statut = 'Refusée'
+             WHERE projet_id = ?
+               AND id != ?
+               AND statut = 'En attente'`,
+            [candidature.projet_id, candidatureId]
+        );
+
+        // 11. Valider la transaction
+        await executer("COMMIT");
+        transactionActive = false;
+
+        return res.status(200).json({
+            message: "Candidature acceptée et mission en cours.",
+            candidature_id: candidatureId,
+            projet_id: candidature.projet_id,
+            statut: "Acceptée",
+            statut_projet: "en cours"
+        });
+
+    } catch (err) {
+
+        // 12. Annuler la transaction en cas d'erreur
+        if (dbTransaction && transactionActive) {
+            await new Promise((resolve) => {
+                dbTransaction.run("ROLLBACK", (rollbackErr) => {
+                    if (rollbackErr) {
+                        console.error(
+                            "Erreur ROLLBACK admin :",
+                            rollbackErr.message
+                        );
+                    }
+
+                    resolve();
+                });
+            });
+        }
+
+        console.error(
+            "Erreur acceptation administrative :",
+            err.message
+        );
+
+        return res.status(500).json({
+            erreur: "Impossible d'accepter la candidature."
+        });
+
+    } finally {
+
+        // 13. Fermer systématiquement la connexion dédiée
+        if (dbTransaction) {
+            await new Promise((resolve) => {
+                dbTransaction.close((err) => {
+                    if (err) {
+                        console.error(
+                            "Erreur fermeture SQLite :",
+                            err.message
+                        );
+                    }
+
+                    resolve();
+                });
+            });
+        }
+    }
+});
 
 
 /* =====================================
