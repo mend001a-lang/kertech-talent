@@ -98,15 +98,14 @@ main article {
 
     header {
 
-        flex-direction: column;
+        flex-direction: row;
 
         gap: 20px;
 
     }
 
     footer {
-
-    flex-direction: column;
+   flex-direction: column;
 
     text-align: center;
 
@@ -1549,7 +1548,7 @@ footer nav a {
 
     display: flex;
 
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
 
     justify-content: space-between;
 
@@ -5606,6 +5605,8 @@ body > header {
 
 .identite-kertech {
     gap: 13px;
+    flex: 1;
+    min-width: 0;
 }
 
 .logo-kertech {
@@ -6834,6 +6835,28 @@ body > main #connexion .reassurance-compte {
         width: 100%;
         box-sizing: border-box;
     }
+}
+/* Correction finale du header mobile */
+@media (max-width: 768px) {
+
+    body > header {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    body > header .identite-kertech {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    body > header .menu-burger {
+        flex: 0 0 auto;
+        margin-left: auto;
+    }
+
 }
 
 
