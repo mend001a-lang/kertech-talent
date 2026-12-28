@@ -2746,6 +2746,7 @@ app.get("/projets", (req, res) => {
             p.statut,
             p.client_id,
             p.localisation,
+            p.langues,
             p.debut_mission,
             p.date_precise,
             p.type_donneur,
@@ -2986,6 +2987,7 @@ function validerMission(donnees) {
         devise = "XOF",
         categorie,
         localisation,
+        langues,
         debutMission,
         datePrecise,
         type_donneur,
@@ -3353,6 +3355,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 "ouvert",
                 null,
                 mission.localisation,
+                mission.langues,
                 mission.debut_mission,
                 mission.date_precise,
                 mission.type_donneur,
@@ -3454,6 +3457,7 @@ const {
     devise,
     categorie,
     localisation,
+    langues,
     debut_mission: debutMission,
     date_precise: datePrecise,
     type_donneur,
@@ -3472,13 +3476,14 @@ db.run(
          statut,
          client_id,
          localisation,
+         langues,
          debut_mission,
          date_precise,
          type_donneur,
          nom_donneur,
          telephone_donneur
      )
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
     titre.trim(),
     description.trim(),
@@ -3490,6 +3495,7 @@ db.run(
     typeof localisation === "string"
         ? localisation.trim()
         : null,
+    langues || null,
     debutMission || null,
     debutMission === "À une date précise"
         ? datePrecise
@@ -5422,7 +5428,8 @@ app.get("/admin/candidatures", verifierAdmin, (req, res) => {
     p.titre AS projet_titre,
 p.statut AS statut_projet,
 p.nom_donneur,
-    u.nom AS freelance_nom
+    u.nom AS freelance_nom,
+    u.email AS freelance_email
 
 FROM candidatures AS c
 

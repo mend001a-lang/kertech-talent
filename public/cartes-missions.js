@@ -623,6 +623,16 @@ if (projet.localisation && projet.localisation.trim() !== "") {
     nouvelleLocalisation.textContent =
         "📍 Localisation : " + projet.localisation;
 }
+// =========================
+// LANGUES REQUISES
+// =========================
+
+const nouvellesLangues = document.createElement("p");
+
+if (projet.langues && projet.langues.trim() !== "") {
+    nouvellesLangues.textContent =
+        "🌐 Langue(s) requise(s) : " + projet.langues;
+}
 
 // =========================
 // DATE DE DÉBUT DE MISSION

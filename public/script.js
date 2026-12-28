@@ -874,6 +874,8 @@ const nomDonneur =
     );
      const localisation =
     document.getElementById("localisationProjet").value.trim();
+    const langues =
+    document.getElementById("languesProjet").value.trim();
 
 // =========================
 // DATE DE DÉBUT DE LA MISSION
@@ -999,6 +1001,7 @@ const projetAPI = {
     devise: devise,
     categorie: categorie,
     localisation: localisation,
+    langues: langues || null,
 
     // DONNEUR DE MISSION
     type_donneur: typeDonneur,
