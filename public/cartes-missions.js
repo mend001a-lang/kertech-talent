@@ -1059,20 +1059,11 @@ if (candidature.statut === "En attente") {
     if (boutonRefuser.disabled) return;
 
     // 1. Demander un message facultatif
-    const saisie = window.prompt(
-        "Message au freelance (facultatif, 500 caractères maximum).\n\nLaissez vide pour refuser sans message.",
-        ""
-    );
+const saisie = await demanderMessageRefus();
 
-    if (saisie === null) return;
+if (saisie === null) return;
 
-    const messageRefus = saisie.trim();
-
-    if (messageRefus.length > 500) {
-        alert("Le message ne doit pas dépasser 500 caractères.");
-        return;
-    }
-
+const messageRefus = saisie;
     // 2. Confirmer le refus
     const confirmation = confirm(
         "Voulez-vous vraiment refuser cette candidature ?"

@@ -481,6 +481,18 @@
     id="localisationProjet"
     placeholder="Exemple : Dakar, Sénégal"
 >
+<!-- LANGUES REQUISES -->
+
+<label for="languesProjet">
+    Langue(s) requise(s) (facultatif)
+</label>
+
+<textarea
+    id="languesProjet"
+    placeholder="Ex : Français courant, Anglais B2 minimum"
+    maxlength="300"
+    rows="3"
+></textarea>
 <!-- =========================
      DATE DE DÉBUT DE LA MISSION
 ========================== -->
@@ -991,14 +1003,46 @@
         </a>
     </nav>
 </footer>
+<!-- Modale de refus de candidature -->
+<div id="modaleRefus" class="modale-refus" hidden>
+    <div class="contenu-modale-refus">
+        <h2>Refuser cette candidature</h2>
+
+        <p>
+            Vous pouvez expliquer votre décision au freelance.
+            Ce message est facultatif.
+        </p>
+
+        <textarea
+            id="messageRefus"
+            maxlength="1500"
+            rows="7"
+            placeholder="Votre message au freelance..."
+        ></textarea>
+
+        <div id="compteurMessageRefus">
+            0 / 1500 caractères
+        </div>
+
+        <div class="actions-modale-refus">
+            <button type="button" id="annulerRefus">
+                Annuler
+            </button>
+
+            <button type="button" id="confirmerRefus">
+    Envoyer
+</button>
+        </div>
+    </div>
+</div>
 <!-- =========================
 JAVASCRIPT
 ========================== -->
-  <script src="cartes-freelances.js?v=1"></script>
-<script src="cartes-missions.js?v=1"></script>
+<script src="cartes-freelances.js?v=1"></script>
+ <script src="cartes-missions.js?v=1"></script>
+<script src="modale-refus.js?v=1"></script>
 <script src="script.js?v=5"></script>
 <script src="analytics.js" defer></script>
-
 </body>
 
 </html>

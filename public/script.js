@@ -420,20 +420,12 @@ async function traiterCandidature(action) {
     // 1. Demander un message facultatif en cas de refus
     if (action === "refuser") {
 
-        const saisie = window.prompt(
-            "Message au freelance (facultatif, 500 caractères maximum).\n\nLaissez vide pour refuser sans message.",
-            ""
-        );
+        const saisie = await demanderMessageRefus();
 
         // Annuler le refus
         if (saisie === null) return;
 
-        messageRefus = saisie.trim();
-
-        if (messageRefus.length > 500) {
-            alert("Le message ne doit pas dépasser 500 caractères.");
-            return;
-        }
+        messageRefus = saisie;
     }
 
     // 2. Confirmer la décision

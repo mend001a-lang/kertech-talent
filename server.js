@@ -1596,7 +1596,10 @@ async function envoyerEmailRefusCandidature(
     if (!destinataire) return false;
     // 1. Protection de l'environnement de test
   
-    if (process.env.DISABLE_EMAILS === "true") {  }
+   if (process.env.DISABLE_EMAILS === "true") {
+    console.log("Envoi d'email désactivé en environnement de test.");
+    return false;
+}
     try {
         // 2. Configuration Brevo
         const apiKey = process.env.BREVO_API_KEY;
@@ -1707,7 +1710,7 @@ Moins de temps à chercher, plus de temps à entreprendre.`;
 }
 async function notifierFreelancesNouvelleMission(mission) {
     if (process.env.DISABLE_EMAILS === "true") {
-    console.log("Mode test : email de refus désactivé.");
+   console.log("Mode test : notifications des freelances désactivées.");
     return false;
 }
 
@@ -1821,6 +1824,10 @@ async function notifierFreelancesNouvelleMission(mission) {
 // =====================================
 
 async function envoyerEmailBienvenue(destinataire) {
+        if (process.env.DISABLE_EMAILS === "true") {
+        console.log("Mode test : email de bienvenue désactivé.");
+        return false;
+    }
 
     try {
 
@@ -1934,9 +1941,15 @@ async function envoyerEmailNouvelleMission(
     destinataire,
     mission,
     lienDesabonnement
-) {
+)
 
+{
+    if (process.env.DISABLE_EMAILS === "true") {
+        console.log("Notification de nouvelle mission désactivée en test.");
+        return false;
+    }
     try {
+        
 
         const apiKey = process.env.BREVO_API_KEY;
         const email = process.env.CONTACT_EMAIL;
@@ -2051,8 +2064,12 @@ ${lienDesabonnement}`;
 
 async function envoyerEmailReinitialisation(destinataire, lien) {
 
-    try {
+    if (process.env.DISABLE_EMAILS === "true") {
+        console.log("Email de réinitialisation désactivé en test.");
+        return false;
+    }
 
+    try {
         const apiKey = process.env.BREVO_API_KEY;
         const email = process.env.CONTACT_EMAIL;
         const nom = process.env.CONTACT_NAME || "KërTech Talent";
@@ -2548,7 +2565,10 @@ KërTech Talent - Notification automatique`
 // Envoyer un email de bienvenue uniquement aux freelances
 if (role === "freelance") {
 
-    void envoyerEmailBienvenue({
+    void envoyerEmailBienvenue(
+        {
+
+        
         nom: nom.trim(),
         email: email.trim().toLowerCase()
     });
@@ -4366,7 +4386,7 @@ app.patch("/candidatures/:id/refuser", (req, res) => {
         message_refus.length > 500
     ) {
         return res.status(400).json({
-            erreur: "Le message doit contenir au maximum 500 caractères."
+            erreur: "Le message doit contenir au maximum 1500 caractères."
         });
     }
 

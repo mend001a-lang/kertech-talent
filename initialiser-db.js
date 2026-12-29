@@ -61,28 +61,38 @@ async function migrerClientIdFacultatif(db) {
             AND sql IS NOT NULL
         `);
 
-        const dependances = await all(`
-            SELECT name FROM sqlite_master
-            WHERE type IN ('trigger', 'view')
-            AND LOWER(sql) LIKE '%projets%'
-        `);
+       const dependances = await all(`
+    SELECT type, name, sql
+    FROM sqlite_master
+    WHERE type IN ('trigger', 'view')
+    AND LOWER(sql) LIKE '%projets%'
+    AND sql IS NOT NULL
+`);
 
-        if (dependances.length > 0) {
-            throw new Error(
-                "Migration interrompue : dépendances à vérifier."
-            );
-        }
+console.log(
+    "Dépendances sauvegardées pour la migration :",
+    dependances.map(element => element.name)
+);
 
+// Mise de côté temporaire des déclencheurs et des vues concernés
+for (const element of dependances) {
+
+    const nom = element.name.replace(/"/g, '""');
+
+    await run(
+        `DROP ${element.type.toUpperCase()} "${nom}"`
+    );
+}
         const [sequence] = await all(`
             SELECT seq FROM sqlite_sequence
             WHERE name = 'projets'
         `);
 
         const nouvelleStructure = structure.sql
-            .replace(
-                /^CREATE TABLE\s+projets\s*\(/i,
-                "CREATE TABLE projets_migration ("
-            )
+    .replace(
+        /^CREATE TABLE\s+(?:IF NOT EXISTS\s+)?projets\s*\(/i,
+        "CREATE TABLE projets_migration ("
+    )
             .replace(
                 /\bclient_id\s+INTEGER\s+NOT\s+NULL\b/i,
                 "client_id INTEGER"
@@ -131,6 +141,12 @@ async function migrerClientIdFacultatif(db) {
         for (const element of index) {
             await run(element.sql);
         }
+        // Restauration des déclencheurs et des vues
+for (const element of dependances) {
+    await run(element.sql);
+}
+
+console.log("Déclencheurs et vues restaurés.");
 
         if (sequence) {
 
